@@ -1,0 +1,47 @@
+﻿# 米粒 · MiliDesk
+
+一只会在窗沿走路、蜷在任务栏打盹的橘白像素猫。Windows 11 x64，简体中文，默认离线。当前是本地 1.0.0-preview.1 候选版，尚未公开发布。
+
+![米粒的原创像素动作](docs/poses.png)
+
+## 开始使用
+
+本地构建后取 artifacts/MiliDesk-win-x64.zip 和同名 .sha256 文件。用 PowerShell 的 Get-FileHash 核对 SHA256，解压整个包，双击 MiliDesk.exe。自带 .NET 10，保留同目录文件。未签名版本可能触发信誉提示，请核对来源，保持系统防护开启。没有下载站点、注册或自启动。
+
+- 轻点头部听呼噜，按住拖动，松开后会落到可用窗沿或任务栏。靠近空间足够的普通前台窗口侧边时有机会爬上去。
+- 右键米粒可喂食、聊天、专注、设置作息、静音和大小。左键托盘图标会关闭穿透并找回米粒，右键托盘选择退出。关掉面板后猫还在。
+- “今日”里添加待办，点任务下方的专注。计时结束时选择短休或新一轮，待办须手动完成。每四轮可以长休息。提醒可推迟或今天关闭。
+- “今日”下方搜索并选择城市后才会自动更新预报。天气数据来自 [Open-Meteo](https://open-meteo.com/)，使用免费服务须符合[非商业使用条款](https://open-meteo.com/en/terms)。
+- 未启用 API 时可摸头、喂食、保存偏好和接收本地问候。自由聊天需在设置里同意并填写本人的 OpenAI API 密钥。聊天正文默认只存内存，记忆需要单独确认。断开、删钥匙和撤回记忆可分别操作。
+
+## 费用和隐私
+
+API 与 ChatGPT Plus 独立计费。默认每日最多 20 次、每月估算上限 2 美元。联网测试和主动搭话共用额度。每次按最多 1500 输入、256 输出 token 预占，失败或没有用量时保留估算，实际金额请查服务商账单。标准每百万输入/输出 token 美元价按 2026-12-15 核对，[GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) 为 0.75 / 4.50，[GPT-5.4](https://developers.openai.com/api/docs/models/gpt-5.4) 为 2.50 / 15。部署前复核价格和可用性。
+
+数据在 %LOCALAPPDATA%\MiliDesk，设置最下方可确认清除并退出。只需普通用户权限。程序使用窗口和屏幕几何、指针、空闲时长及锁屏状态。详见 [隐私](PRIVACY.md) 和 [安全](SECURITY.md)。
+
+## 从源码构建
+
+Windows 11 x64、PowerShell、.NET SDK 10.0.405，首次还原需要 NuGet。仓库已含 PNG、ICO、WAV 与清单，只在重绘时才需要 Python 3.13 和 Pillow 12.0.0。
+
+```powershell
+.\scripts\build.ps1
+.\scripts\test.ps1
+.\scripts\publish.ps1
+.\artifacts\MiliDesk-win-x64\MiliDesk.exe
+```
+
+调试可运行 dotnet run --project src/MiliDesk.App，右键有动作预览和模拟场景。素材重建用 python scripts/art.py。测试结果在 artifacts/tests。发布脚本需要先完成锁定还原和构建。参阅 [进度与验证](docs/PROGRESS.md)、[手工测试](docs/MANUAL_TESTS.md)、[录制指南](docs/DEMO.md) 和 [贡献方式](CONTRIBUTING.md)。
+
+## 常见问题
+
+- 找不到猫时先退出全屏再点托盘，或再启动一次。睡眠时可右键唤醒。
+- 预报为空时检查城市、网络和更新时间。断网仅显示同日缓存。
+- 档案异常时先退出并复制整个数据目录，在副本中核对备份。恢复时把原目录改名，新建空目录并将选定的 .bak 副本命名为 mili.db。密钥仅能在原 Windows 用户环境解密。不要上传存档。
+- 卸载时先退出，再移除程序目录。个人数据与程序分开存放。
+
+## English
+
+MiliDesk is an offline-first pixel cat for Windows 11 x64. Drag it onto window edges, pet it, or start a focus session from a task. Optional weather and user-funded OpenAI chat are off until configured. Extract the entire self-contained archive. The tray icon recalls the cat and disables click-through. See [English overview](README.en.md).
+
+代码拟采用 MIT，原创视觉和音频单独见 [素材许可](assets/LICENSE.md)。第三方组件见 [声明](THIRD_PARTY_NOTICES.md)。公开前需确认权属、许可与发布仓库。

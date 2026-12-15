@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<TargetFramework>net10.0-windows</TargetFramework>
+<UseWPF>true</UseWPF>
+<UseWindowsForms>true</UseWindowsForms>
+<OutputType>WinExe</OutputType>
+<AssemblyName>MiliDesk</AssemblyName>
+<ApplicationManifest>app.manifest</ApplicationManifest>
+<ApplicationIcon>../../assets/mili.ico</ApplicationIcon>
+</PropertyGroup>
+<ItemGroup>
+<ProjectReference Include="../../src/MiliDesk.Core/MiliDesk.Core.csproj"/>
+<ProjectReference Include="../../src/MiliDesk.Windows/MiliDesk.Windows.csproj"/>
+<ProjectReference Include="../../src/MiliDesk.Infrastructure/MiliDesk.Infrastructure.csproj"/>
+
+<Using Remove="System.Windows.Forms"/><Using Remove="System.Drawing"/>
+<Content Include="../../assets/**/*" Link="assets/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+</ItemGroup>
+</Project>

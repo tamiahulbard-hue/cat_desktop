@@ -1,0 +1,155 @@
+﻿using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Interop;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+using MiliDesk.Core;
+using MiliDesk.Windows;
+using Forms = System.Windows.Forms;
+
+namespace MiliDesk.App;
+
+public sealed partial class Pet : Window
+{
+    static readonly string Assets = Path.Combine(AppContext.BaseDirectory, "assets");
+    static readonly string Cats = Path.Combine(Assets, "cats", "mili");
+    readonly Dictionary<string, ActionSet> actions = ActionSet.Load(Path.Combine(Cats, "actions.json"));
+    readonly Dictionary<string, BitmapSource> bitmaps = new();
+    readonly Image picture = new() { RenderTransformOrigin = new(.5, .5) };
+    readonly Forms.NotifyIcon tray = new();
+    readonly DispatcherTimer timer = new();
+    nint hwnd;
+    int left, top, scale = 3;
+    bool pass, hidden;
+    Point? grab;
+    ActionSet pose = null!;
+    int frame;
+    bool mirrored;
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        smoke = args.Contains("--smoke");
+        string suffix = smoke ? ".smoke" : "";
+        using var gate = new Mutex(true, @"Local\MiliDesk.v1" + suffix, out bool first);
+        using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\MiliDesk.show" + suffix);
+        if (!first) { signal.Set(); return 0; }
+        System.Windows.Forms.Application.EnableVisualStyles();
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var previous = Native.GetForegroundWindow();
+        Pet pet;
+        try { pet = new Pet(); }
+        catch (Exception)
+        {
+            if (!smoke) MessageBox.Show("无法打开米粒。请检查程序文件和本机存档。原档会保留，可关闭后从备份恢复，或移走 MiliDesk 数据目录再启动。", "MiliDesk");
+            return 2;
+        }
+        bool recalled = false;
+        var callback = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => app.Dispatcher.BeginInvoke(new Action(() => { recalled = true; pet.Recall(); })), null, -1, false);
+        pet.Show();
+        pet.Start();
+        if (args.Contains("--smoke"))
+        {
+            var end = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            end.Tick += (_, _) =>
+            {
+                end.Stop();
+                var center = new Native.Point { X = pet.left + 25 * pet.scale, Y = pet.top + 22 * pet.scale };
+                bool opaque = Native.WindowFromPoint(center) == pet.hwnd;
+                bool clear = Native.WindowFromPoint(new() { X = pet.left + 1, Y = pet.top + 1 }) != pet.hwnd;
+                bool focus = previous == Native.GetForegroundWindow();
+                bool inactive = Native.GetForegroundWindow() != pet.hwnd;
+                pet.SetPass(true);
+                bool pass = Native.WindowFromPoint(center) != pet.hwnd;
+                pet.Recall();
+                bool recovered = Native.WindowFromPoint(center) == pet.hwnd;
+                File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"),
+                    $"second={recalled} body={opaque} corner={clear} sameFocus={focus} inactive={inactive} pass={pass} recovered={recovered}");
+                var menu = pet.tray.ContextMenuStrip!;
+                menu.Show(new System.Drawing.Point(pet.left, pet.top));
+                bool menuOk = menu.Visible && menu.Items.Count > 5;
+                menu.Close();
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" menu={menuOk}");
+                pet.Open(2); pet.Open(1);
+                var todo = new Todo(Guid.NewGuid(), "演示", null);
+                pet.plan.Todos.Add(todo); pet.Begin(todo.Id);
+                pet.night = false; pet.motion = new(pet.motion.X, pet.desktop.Nearest(pet.motion.X, pet.motion.Y).Work.B);
+                pet.UpdatePet(.04);
+                bool reading = pet.pose.Id == "read";
+                pet.plan.Current = pet.plan.Current! with { End = DateTimeOffset.UtcNow.AddSeconds(-1) };
+                pet.TickTools();
+                bool done = pet.plan.Current.Finished && pet.plan.Last.Contains("休息");
+                pet.Begin(rest: true);
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" read={reading} done={done} break={pet.plan.Current.Phase} todoOpen={todo.Done == null}");
+                pet.Open(0); pet.Exit();
+            };
+            end.Start();
+        }
+        int result = app.Run();
+        callback.Unregister(null);
+        return result;
+    }
+
+    Pet()
+    {
+        LoadData();
+        WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
+        ShowInTaskbar = false; ShowActivated = false; Topmost = true; ResizeMode = ResizeMode.NoResize;
+        Width = Height = 144; Content = picture; Title = "MiliDesk";
+        RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.NearestNeighbor);
+        SourceInitialized += (_, _) => { hwnd = new WindowInteropHelper(this).Handle; SetPass(false); };
+        tray.Icon = new System.Drawing.Icon(Path.Combine(Assets, "mili.ico"));
+        tray.Text = "米粒 · 左键找回";
+        tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Recall(); };
+        var menu = new Forms.ContextMenuStrip();
+        menu.Opening += (_, e) =>
+        {
+            foreach (var old in menu.Items.Cast<Forms.ToolStripItem>().ToArray()) old.Dispose();
+            menu.Items.Clear();
+            foreach (var item in Options()) menu.Items.Add(item.Key, null, (_, _) => item.Value());
+            e.Cancel = false;
+        };
+        tray.ContextMenuStrip = menu; tray.Visible = true;
+        MouseRightButtonUp += (_, _) => menu.Show(Forms.Cursor.Position);
+        Closing += (_, e) => { if (!exiting) { e.Cancel = true; Toggle(); } };
+        Bind();
+    }
+    void Paint(string id, double ms, bool mirror = false, int? forced = null)
+    {
+        var a = actions.GetValueOrDefault(id) ?? actions["idle"];
+        int index = forced ?? a.Frame(ms);
+        if (pose == a && frame == index && mirror == mirrored) return;
+        pose = a; frame = index; mirrored = mirror;
+        string file = a.Frames[index];
+        if (!bitmaps.TryGetValue(file, out var bmp))
+        {
+            if (!File.Exists(Path.Combine(Cats, file)))
+            {
+                System.Diagnostics.Trace.WriteLine("Missing " + file); file = "idle_0.png";
+            }
+            bmp = new BitmapImage(new Uri(Path.Combine(Cats, file)));
+            bmp.Freeze(); bitmaps[file] = bmp;
+        }
+        picture.Source = bmp;
+        picture.RenderTransform = new ScaleTransform(mirror ? -1 : 1, 1);
+    }
+    void SetPass(bool value) { pass = value; Native.Pass(hwnd, value); }
+    void Toggle() { hidden = !hidden; if (hidden) Hide(); else Show(); }
+    bool exiting;
+    void Exit()
+    {
+        if (exiting) return;
+        exiting = true; timer.Stop(); Finish();
+        tray.Visible = false; tray.ContextMenuStrip?.Dispose(); tray.Dispose();
+        Application.Current.Shutdown();
+    }
+}
+
+
+
+
+
+
+

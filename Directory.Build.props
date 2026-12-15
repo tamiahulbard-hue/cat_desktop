@@ -1,0 +1,11 @@
+﻿<Project>
+<PropertyGroup>
+<Nullable>enable</Nullable>
+<RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+<Version>1.0.0-preview.1</Version>
+<ImplicitUsings>enable</ImplicitUsings>
+<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+<Deterministic>true</Deterministic>
+</PropertyGroup>
+</Project>
+

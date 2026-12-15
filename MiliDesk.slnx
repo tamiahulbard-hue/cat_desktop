@@ -1,0 +1,9 @@
+<Solution>
+<Project Path="src/MiliDesk.Core/MiliDesk.Core.csproj"/>
+<Project Path="src/MiliDesk.Windows/MiliDesk.Windows.csproj"/>
+<Project Path="src/MiliDesk.Infrastructure/MiliDesk.Infrastructure.csproj"/>
+<Project Path="src/MiliDesk.App/MiliDesk.App.csproj"/>
+<Project Path="tests/MiliDesk.Core.Tests/MiliDesk.Core.Tests.csproj"/>
+<Project Path="tests/MiliDesk.Windows.Tests/MiliDesk.Windows.Tests.csproj"/>
+<Project Path="tests/MiliDesk.Infrastructure.Tests/MiliDesk.Infrastructure.Tests.csproj"/>
+</Solution>

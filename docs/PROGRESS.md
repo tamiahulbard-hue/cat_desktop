@@ -1,0 +1,60 @@
+﻿# 开发记录
+2026-12-15 · Windows 11 22631 x64 / Windows PowerShell 5.1 / Python Pillow 12。
+已读上级两份需求，根目录非 Git，cat_desktop 是无提交的 main，未发现 AGENTS.md。dotnet --info / --list-sdks 找不到命令，沙箱下载失败，改用工作区本地 SDK。
+M0–M5 候选版已构建。本文记录首次提交前的本地验证结果，远端状态以 GitHub 为准。重开先查 git status、此文件末尾的验收表和 artifacts/TEST-REPORT.md。两份原始需求保留在仓库上级。
+
+## M0
+SDK 镜像超时，主站分段下载并核对 SHA512，安装在 ../.sdk，dotnet --info、--list-sdks 验证 10.0.405，运行时 10.0.16。PowerShell 复现环境如下。
+```powershell
+$env:DOTNET_ROOT=(Resolve-Path ..\.sdk).Path
+$env:Path="$env:DOTNET_ROOT;$env:Path"
+$env:DOTNET_CLI_HOME=(Resolve-Path ..\.local).Path
+$env:NUGET_PACKAGES="$env:DOTNET_CLI_HOME\packages"
+```
+python scripts/art.py --prototype；dotnet restore MiliDesk.slnx；dotnet build MiliDesk.slnx -c Release --no-restore；dotnet test MiliDesk.slnx -c Release --no-build --logger trx --results-directory artifacts/tests。首次通过 4/4，NU1903 提示 SQLite 原生库 2.1.11 存在风险，改为显式锁定新版本再测。下文阶段沿用这组 build/test。
+
+显式锁定 SQLitePCLRaw.lib.e_sqlite3 3.53.3 后还原成功，零警告零错误，4/4。MiliDesk.exe --smoke 退出码 0，WindowFromPoint 和前台检查 body/corner/focus/pass/recovered 均 True。T04 记事本手工待验证。进入 M1。
+
+## M1
+python scripts/art.py 生成运动、互动全套帧供状态机使用。Debug/Release 均零警告，测试 10/10。T01、T02、T03、T05、T06 模拟通过，覆盖十分钟负坐标、穿越、侧爬随动、拖动释放与拔屏、跟随、自娱和睡醒。实屏验证见手工表。下一步 M2。
+
+## M2
+生成并检查 18 组 PNG、4 个 WAV，新增三页签窗口、存档、养成与设置。12/12 通过，零警告。T07 SQLite 重开、72 小时、时钟倒退、喂食、夜间和冷却通过。临时档 --smoke 启动和三页签退出 0，body/corner/pass/recovered=True，但前后两次前台句柄不相同，focus=False，不能据此确认原因。T04 保持待验证，后续补验。下一步 M3。
+
+## M3
+修复 HttpClient 引用及 WrapPanel 类型。Release 0 警告，14/14 通过。T08/T09 模拟 SQLite、假时钟和假 HTTP，覆盖暂停重开、撤销、同时提醒、跨天缓存和空城市。实际 WPF --smoke 临时档自动创建待办、调用开始、将截止推进到过去、确认后进入休息，退出 0；read=True done=True break=休息 todoOpen=True。body/corner/sameFocus/inactive/pass/recovered 均 True。尚未手工点击全流程。下一步 M4。
+
+## M4
+Release 零警告，24/24。T10–T12 假 HTTP 与真实 DPAPI 往返、未授权零请求、记忆撤回后载荷、持久化预算、单飞、未知价、401/429/500、模拟超时、取消、迟到和缺用量通过。未请求付费服务。下一步 M5。
+
+
+## M5 · 本地交付
+
+- Windows PowerShell 5.1 初次直接执行 ps1 被默认执行策略阻止。仅在构建子进程使用 RemoteSigned，未修改系统策略。依次执行 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\build.ps1、test.ps1 和 publish.ps1。build 执行 --locked-mode 还原及 Release 构建，test 执行 --no-build 并写 TRX。publish 使用 win-x64 --self-contained true --no-restore -p:PublishTrimmed=false。锁定还原 7 工程，0 编译警告，0 错误。测试工具提示 VSTEST_ARTIFACTS_DIRECTORY 回退临时目录，三个 TRX 均写入指定目录。
+- 新增 T13 迁移失败测试，最终 25 通过、0 失败、0 跳过（Core 8、Infrastructure 15、Windows 2）。报告 artifacts/TEST-REPORT.md，原始文件见 artifacts/tests 中时间戳 22_32_22 的三份 TRX。
+- 首次压缩使用 .NET Framework 默认反斜杠，与校验路径不同，脚本如期终止。改用显式正斜杠，补载 System.IO.Compression 程序集后重新打包通过。artifacts/MiliDesk-win-x64/MiliDesk.exe 与同级 ZIP、.zip.sha256 已生成。ZIP 75,226,071 字节，580 文件，SHA256 为 53B4557467FCA7A082AA5C6365D0E0F1198531B03223EC37BC77D24602C96400。
+- 从 ZIP 解压到 artifacts/verify，在没有全局 dotnet 命令的本机运行两次 MiliDesk.exe --smoke。进程使用独立互斥量和临时档，2 秒后自动检查并退出。两个进程退出码均为 0，未发现残留。测试命令随后检查全局 dotnet，因未安装该命令返回 1，进程结果见 verify/MiliDesk-win-x64/smoke.log。未在干净虚拟机验证。
+- 开源准备包括中英文说明、MIT 与独立素材许可候选稿、第三方声明和许可、贡献与安全指南、隐私、变更、BUG 模板、Windows CI、手测与演示指引。工作流仅本地准备，GitHub 托管执行待验证。无真实 API 调用和费用，未推送或发布。不要提交 artifacts、存档或测试机器信息。
+
+### 验收状态
+
+|编号|自动或模拟|实机、后续验证|
+|---|---|---|
+|T01|通过，固定种子 36000 步|实际十分钟待验证|
+|T02|通过，横向插值、窄窗及上方过滤|实窗待验证|
+|T03|通过，爬升、翻身、随动、移除|实窗移动与最大化待验证|
+|T04|通过，最终包 WindowFromPoint、前台、穿透和找回|记事本连续输入和真实角落点击待验证。M2 曾观察前台变化|
+|T05|通过，负坐标、模拟副屏、失去拖拽和拔屏|100%/150% 两屏、拔屏与任务栏自动隐藏待验证|
+|T06|通过，动作、时段、交互与跟随模拟|手工触摸、作息和音量待验证|
+|T07|通过，SQLite 与时间边界|真机休眠待验证|
+|T08|通过，暂停、恢复、删除撤销、通知和去重|实际窗口自动执行加速流程通过，完整自然计时待验证|
+|T09|通过，城市重名、缺数据、缓存过期和离线|实网待验证|
+|T10|通过，未授权无请求、授权字段检查|系统网络监测待验证|
+|T11|通过，记忆重开、删除、日限、DPAPI|完整面板操作待验证|
+|T12|通过，假传输层与 SQLite 账本|真实 API 待授权验证|
+|T13|通过，故障回滚与备份|本机解压、二次启动、菜单和退出通过，干净系统待验证|
+|T14|通过，归档路径、文本密钥模式、许可、所有文件 CRC 与字节比对|手工断网与最终权属审核待验证|
+
+### 续接事项
+
+见 MANUAL_TESTS.md。静置 CPU、工作集、拖动观感、两小时 GDI/USER 句柄和内存趋势均待实测。当前版本未签名。部分数据按功能集合存入 SQLite 的 JSON 列，尚未细分为逐条关系记录。动画画面和 DPI 观感需要多机调校。记忆相关性使用类别、关键词及修改时间；常见凭证过滤不能保证识别所有敏感文本。发布前核对作者与权属、素材及代码许可、模型计价、仓库地址、版本、签名和发布许可。

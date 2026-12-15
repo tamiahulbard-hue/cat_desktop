@@ -1,0 +1,282 @@
+﻿using System.IO;
+using System.Media;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Interop;
+using MiliDesk.Core;
+using MiliDesk.Windows;
+using MiliDesk.Infrastructure;
+namespace MiliDesk.App;
+
+public sealed partial class Pet
+{
+    static bool smoke;
+    readonly string folder = Path.Combine(smoke ? Path.GetTempPath() : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), smoke ? Guid.NewGuid().ToString() : "MiliDesk");
+    CompanionViewModel model = null!;
+    Care cat = null!;
+    Preferences prefs = null!;
+    Store db = null!;
+    readonly Dictionary<string, SoundPlayer> sounds = new();
+    double settled, lastLand = -10, second;
+    Window? panel, bubble;
+    TabControl tabs = null!;
+    TextBlock status = null!, note = null!;
+    StackPanel chat = null!, today = null!, settings = null!;
+    bool erase;
+    static SolidColorBrush Brush(string s) => new((Color)ColorConverter.ConvertFromString(s));
+    static readonly Brush Ink = Brush("#493631"), Accent = Brush("#AC491A"), Paper = Brush("#FFF9ED");
+    void LoadData()
+    {
+        Directory.CreateDirectory(folder);
+        db = new(Path.Combine(folder, "mili.db"));
+        (cat, prefs) = db.Restore(clock);
+        model = new(cat, prefs);
+        size = prefs.Size; auto = !prefs.Still; climb = prefs.Climb;
+        foreach (var name in new[] { "land", "pet", "eat", "bell" })
+        {
+            var player = new SoundPlayer(Path.Combine(Assets, "audio", name + ".wav"));
+            player.Load(); sounds.Add(name, player);
+        }
+        LoadTools();
+    }
+    void Save(string? action = null)
+    {
+        model.Refresh();
+        if (motion.X != 0 || motion.Y != 0)
+        {
+            cat.X = motion.X; cat.Y = motion.Y; cat.Monitor = desktop.Nearest(motion.X, motion.Y).Id;
+        }
+        _ = db.SaveAsync(cat, prefs, action);
+    }
+    void CloseData()
+    {
+        StopTools();
+        bubble?.Close(); panel?.Close();
+        foreach (var s in sounds.Values) s.Dispose();
+        if (!erase) { Settle(); Save(); }
+        try { db.Dispose(); } catch { MessageBox.Show("存档写入失败，请检查磁盘空间。"); }
+        if (erase)
+        {
+            try
+            {
+                foreach (var file in Directory.GetFiles(folder))
+                {
+                    var name = Path.GetFileName(file);
+                    if (name.StartsWith("mili.db", StringComparison.Ordinal) || name is "secrets.bin" or "secrets.tmp") File.Delete(file);
+                }
+            }
+            catch { MessageBox.Show("部分文件无法删除，请检查本地数据目录。"); }
+        }
+    }
+    void Settle()
+    {
+        double dt = clock.Seconds - settled;
+        cat.Advance(clock.UtcNow, prefs, clock.Zone, dt > 30 ? null : dt); settled = clock.Seconds;
+    }
+    void Pulse(double now)
+    {
+        if (desktop.Locked || desktop.Full || hidden) bubble?.Hide();
+        if (now - second < 1) return;
+        second = now;
+        if (now - settled >= 15) { Settle(); Save(); }
+        TickTools();
+        if (panel != null)
+        {
+            model.Refresh();
+            if (db.Fault != null) note.Text = "保存失败，请检查磁盘。";
+        }
+    }
+    bool Silent => night || prefs.Quiet || desktop.Full || desktop.Locked || hidden;
+    void Play(string id)
+    {
+        if (Silent || prefs.Mute || smoke || !sounds.ContainsKey(id)) return;
+        if (id == "land") { if (clock.Seconds - lastLand < 2) return; lastLand = clock.Seconds; }
+        sounds[id].Play();
+    }
+    void Feed()
+    {
+        prefs.Activity.Interaction = clock.UtcNow;
+        Settle();
+        if (!cat.Feed()) { Say("已经吃饱啦"); return; }
+        prefs.AwakeUntil = clock.UtcNow.AddMinutes(10); touch = "eat"; Save("eat"); Say("好香呀，给你留一口。");
+    }
+    void Say(string text, bool force = false)
+    {
+        if (panel != null) note.Text = text;
+        if (Silent && !force) return;
+        bubble?.Close();
+        var box = new Border
+        {
+            CornerRadius = new(12),
+            Background = Paper,
+            BorderBrush = Brush("#E0BA8C"),
+            BorderThickness = new(1),
+            Padding = new(12, 7, 12, 7),
+            Child = new TextBlock
+            {
+                Text = text,
+                Foreground = Ink,
+                FontSize = 14,
+                TextWrapping = TextWrapping.Wrap,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxHeight = 42,
+                LineHeight = 20
+            }
+        };
+        var win = bubble = new Window
+        {
+            Content = box,
+            Background = Brushes.Transparent,
+            WindowStyle = WindowStyle.None,
+            AllowsTransparency = true,
+            ResizeMode = ResizeMode.NoResize,
+            ShowInTaskbar = false,
+            ShowActivated = false,
+            Topmost = true,
+            Width = 235,
+            SizeToContent = SizeToContent.Height
+        };
+        win.SourceInitialized += (_, _) => Native.Pass(new WindowInteropHelper(win).Handle, true);
+        win.Show();
+        var s = desktop.Nearest(motion.X, motion.Y);
+        int width = (int)(235 * s.Dpi), height = (int)(win.ActualHeight * s.Dpi) + 2;
+        int x = Math.Clamp(left + 24 * scale - width / 2, s.Work.L, Math.Max(s.Work.L, s.Work.R - width));
+        int y = top - height < s.Work.T ? top + 46 * scale : top - height;
+        Native.Position(new WindowInteropHelper(win).Handle, x, y, width, height);
+        var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(350)) { BeginTime = TimeSpan.FromSeconds(4.65) };
+        fade.Completed += (_, _) => { if (bubble == win) { win.Close(); bubble = null; } };
+        win.BeginAnimation(OpacityProperty, fade);
+    }
+
+    static T Add<T>(Panel p, T element) where T : FrameworkElement
+    {
+        element.Margin = new(3, 4, 3, 4); p.Children.Add(element); return element;
+    }
+    static TextBlock Label(Panel p, string text, bool title = false) => Add(p, new TextBlock
+    {
+        Text = text,
+        TextWrapping = TextWrapping.Wrap,
+        FontWeight = title ? FontWeights.Bold : FontWeights.Normal,
+        Foreground = title ? Accent : Ink
+    });
+    static TextBox Field(Panel p, string text = "", string? hint = null)
+    {
+        var field = Add(p, new TextBox { Text = text, Padding = new(7), BorderBrush = Brush("#D7B997"), ToolTip = hint, MinWidth = 62 });
+        if (hint != null) System.Windows.Automation.AutomationProperties.SetName(field, hint);
+        return field;
+    }
+    static WrapPanel Row(Panel p) => Add(p, new WrapPanel());
+    static Button Btn(Panel p, string text, Action action, bool strong = false)
+    {
+        var b = Add(p, new Button
+        {
+            Content = text,
+            Padding = new(10, 6, 10, 6),
+            Background = strong ? Accent : Brush("#FFE7C6"),
+            Foreground = strong ? Brushes.White : Ink,
+            BorderThickness = new(0),
+            Cursor = Cursors.Hand
+        });
+        b.Click += (_, _) => action(); return b;
+    }
+    static CheckBox Check(Panel p, string label, bool value, Action<bool> changed)
+    {
+        var b = Add(p, new CheckBox { Content = label, IsChecked = value, Foreground = Ink });
+        b.Click += (_, _) => changed(b.IsChecked == true); return b;
+    }
+    void Open(int tab)
+    {
+        prefs.Activity.Interaction = clock.UtcNow;
+        if (panel == null)
+        {
+            var root = new DockPanel { Margin = new(14) };
+            panel = new Window
+            {
+                Title = "米粒   /   MiliDesk",
+                Width = 366,
+                Height = Math.Min(636, SystemParameters.WorkArea.Height),
+                MinWidth = 330,
+                MinHeight = 320,
+                Background = Paper,
+                Foreground = Ink,
+                Content = root,
+                FontFamily = new("Microsoft YaHei UI"),
+                FontSize = prefs.Large ? 17 : 14,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen
+            };
+            var head = new StackPanel(); DockPanel.SetDock(head, Dock.Top); root.Children.Add(head);
+            panel.DataContext = model;
+            panel.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Theme.xaml") });
+            var banner = Row(head);
+            var icon = Add(banner, new Image { Source = new System.Windows.Media.Imaging.BitmapImage(new Uri(Path.Combine(Cats, "idle_0.png"))), Width = 42, Height = 42 });
+            RenderOptions.SetBitmapScalingMode(icon, BitmapScalingMode.NearestNeighbor);
+            status = Label(banner, "", true); status.VerticalAlignment = VerticalAlignment.Center;
+            status.SetBinding(TextBlock.TextProperty, nameof(CompanionViewModel.Caption));
+            note = Label(head, prefs.Quiet ? "安静模式已开启" : "今天也一起慢慢来。");
+            note.MaxHeight = 52; note.TextTrimming = TextTrimming.CharacterEllipsis;
+            tabs = new TabControl { Background = Paper, BorderThickness = new(0), Margin = new(0, 8, 0, 0) };
+            root.Children.Add(tabs);
+            StackPanel Tab(string title)
+            {
+                var p = new StackPanel { Margin = new(0, 8, 5, 10) };
+                tabs.Items.Add(new TabItem { Header = title, Padding = new(14, 6, 14, 6), Content = new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
+                return p;
+            }
+            chat = Tab("聊天"); today = Tab("今日"); settings = Tab("设置");
+            BuildChat(); BuildToday(); BuildSettings();
+            panel.KeyDown += (_, e) => { if (e.Key == Key.Escape) panel.Close(); };
+            bool closing = false;
+            panel.Closing += (_, e) =>
+            {
+                if (closing || exiting || prefs.Still) return;
+                e.Cancel = true; closing = true;
+                var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(140));
+                fade.Completed += (_, _) => panel?.Close();
+                panel.BeginAnimation(OpacityProperty, fade);
+            };
+            panel.Closed += (_, _) => { PanelClosed(); panel = null; };
+            panel.Show();
+        }
+        tabs.SelectedIndex = tab; panel.Activate();
+    }
+    void BuildSettings()
+    {
+        Label(settings, "米粒的生活", true);
+        Label(settings, "名字");
+        var name = Field(settings, prefs.Name); name.MaxLength = 12;
+        Label(settings, "睡觉与起床时间   ·   24 小时制");
+        var times = Row(settings);
+        var bed = Field(times, prefs.Bed.ToString("HH:mm"), "睡觉"); var rise = Field(times, prefs.Rise.ToString("HH:mm"), "起床");
+        Label(settings, "显示大小   ·   2 至 6 倍");
+        var zoom = Add(settings, new Slider { Minimum = 2, Maximum = 6, Value = size, TickFrequency = 1, IsSnapToTickEnabled = true });
+        Btn(settings, "保存名字、作息和大小", () =>
+        {
+            if (string.IsNullOrWhiteSpace(name.Text) || !TimeOnly.TryParse(bed.Text, out var a) || !TimeOnly.TryParse(rise.Text, out var b)) { Say("请填写名字和有效时间"); return; }
+            Settle(); prefs.Name = name.Text.Trim(); prefs.Bed = a; prefs.Rise = b; size = prefs.Size = (int)zoom.Value; Save(); Say("保存好啦");
+        }, true);
+        Check(settings, "静音", prefs.Mute, v => { prefs.Mute = v; Save(); });
+        Check(settings, "安静模式", prefs.Quiet, v => { prefs.Quiet = v; Save(); });
+        Check(settings, "减少动态，停止自主走动", prefs.Still, v => { auto = !(prefs.Still = v); Save(); });
+        Check(settings, "攀爬窗口", climb, v => { climb = prefs.Climb = v; Save(); });
+        Check(settings, "大字模式", prefs.Large, v => { prefs.Large = v; panel!.FontSize = v ? 17 : 14; Save(); });
+        ServiceSettings();
+        Label(settings, "本机存档", true); Label(settings, folder);
+        Btn(settings, "清除本机数据并退出", () =>
+        {
+            if (MessageBox.Show(panel!, "删除本机存档、备份、缓存、记忆和密钥？无法撤回，已发往服务商的内容不受影响。", "清除数据", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes) { erase = true; Exit(); }
+        });
+    }
+
+
+
+
+
+}
+
+
+
+
+
