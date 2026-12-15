@@ -3,7 +3,7 @@ $root = (New-Item -ItemType Directory -Force -Path .\artifacts).FullName
 $stage = (New-Item -ItemType Directory -Path (Join-Path $root ([guid]::NewGuid().ToString()))).FullName
 $name = 'MiliDesk-win-x64'
 $out = Join-Path $stage $name
-Invoke-DotNetChecked publish .\src\MiliDesk.App\MiliDesk.App.csproj -c Release -r win-x64 --self-contained true --no-restore -p:PublishTrimmed=false -p:DebugType=None -p:DebugSymbols=false -o $out
+Invoke-DotNetChecked publish .\src\MiliDesk.App\MiliDesk.App.csproj -c Release -r win-x64 --self-contained true --no-restore '--property:PublishTrimmed=false' '--property:DebugType=None' '--property:DebugSymbols=false' -o $out
 Copy-Item -LiteralPath 'LICENSE','THIRD_PARTY_NOTICES.md','README.md','PRIVACY.md' -Destination $out
 Copy-Item -LiteralPath 'licenses' -Destination $out -Recurse
 $required = @('MiliDesk.exe','MiliDesk.dll','coreclr.dll','PresentationFramework.dll','e_sqlite3.dll','Microsoft.Data.Sqlite.dll','LICENSE','THIRD_PARTY_NOTICES.md','licenses\Apache-2.0.txt','licenses\WPF.txt','assets\LICENSE.md','assets\mili.ico','assets\cats\mili\actions.json','assets\audio\pet.wav','assets\audio\bell.wav','assets\audio\eat.wav','assets\audio\land.wav')
@@ -50,5 +50,3 @@ foreach ($item in @($name,"$name.zip","$name.zip.sha256")) {
     Move-Item -LiteralPath (Join-Path $stage $item) -Destination $root
 }
 Write-Output "$sha  $root\$name.zip"
-
-
