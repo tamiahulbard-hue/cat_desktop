@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Media;
 using System.Windows;
 using System.Windows.Controls;
@@ -262,6 +262,9 @@ public sealed partial class Pet
         Check(settings, "减少动态，停止自主走动", prefs.Still, v => { auto = !(prefs.Still = v); Save(); });
         Check(settings, "攀爬窗口", climb, v => { climb = prefs.Climb = v; Save(); });
         Check(settings, "大字模式", prefs.Large, v => { prefs.Large = v; panel!.FontSize = v ? 17 : 14; Save(); });
+        Label(settings, "精力和好感度", true);
+        Label(settings, $"精力 {cat.Energy:F0}   好感 {cat.Bond}   好奇心 {cat.Curiosity:F0}");
+        Btn(settings, "一起玩逗猫棒", () => { wand = true; Wake(); panel!.Close(); });
         ServiceSettings();
         Label(settings, "本机存档", true); Label(settings, folder);
         Btn(settings, "清除本机数据并退出", () =>
@@ -275,8 +278,3 @@ public sealed partial class Pet
 
 
 }
-
-
-
-
-

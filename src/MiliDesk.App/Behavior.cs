@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Input;
 using Microsoft.Win32;
 using MiliDesk.Windows;
@@ -12,7 +12,11 @@ public sealed partial class Pet
     readonly PetEngine engine = new(new Seeded(Random.Shared.Next()));
     Motion motion;
     Desktop desktop = null!;
-    bool paused, drag, head;
+    bool paused, drag, wand;
+    string area = "";
+    int taps;
+    double tapped, speed;
+    Native.Point lastPointer;
     Point start;
     double last, sampled, accum;
     string? touch;
@@ -23,6 +27,7 @@ public sealed partial class Pet
         Dictionary<string, Action> items = new()
         {
             [$"{prefs.Name}   心情 {cat.Mood:F0}   饱腹 {cat.Food:F0}"] = () => Open(1),
+            [wand ? "收起逗猫棒" : "逗猫棒"] = () => { wand = !wand; Wake(); Say(wand ? "在我附近移动鼠标，右键可以收起逗猫棒" : "下次再玩吧！"); },
             ["聊天"] = () => Open(0),
             ["喂食"] = Feed,
             ["唤醒十分钟"] = Wake,
@@ -76,13 +81,13 @@ public sealed partial class Pet
         }
         Paint(motion.Pose == "idle" && (cat.Hungry || cat.Mood < 25) ? "sad" : motion.Pose, motion.Pose == "walk" ? motion.Stride * 22 : motion.Age * 1000, motion.Left, motion.Pose == "look" ? motion.Gaze : null);
     }
-    bool OnHead(Native.Point p) => pose.Hit(frame, (p.X - left) / (double)scale, (p.Y - top) / (double)scale, mirrored);
+    string Zone(Native.Point p) => pose.Region(frame, 2d * (p.X - left) / scale, 2d * (p.Y - top) / scale, mirrored);
     bool Far(Native.Point p) => new Vector(start.X - p.X, start.Y - p.Y).Length > 4 * Native.GetDpiForWindow(hwnd) / 96d;
     void Bind()
     {
         MouseLeftButtonDown += (_, _) =>
         {
-            var p = Native.Cursor; start = new(p.X, p.Y); head = OnHead(p);
+            var p = Native.Cursor; start = new(p.X, p.Y); area = Zone(p);
             grab = new((p.X - left) / (double)scale, (p.Y - top) / (double)scale);
             CaptureMouse(); timer.Interval = TimeSpan.FromMilliseconds(16);
         };
@@ -90,7 +95,12 @@ public sealed partial class Pet
         MouseLeftButtonUp += (_, _) =>
         {
             var p = Native.Cursor;
-            if (grab != null && !drag && !Far(p) && head && OnHead(p)) Stroke();
+            if (grab != null && !drag && !Far(p) && area == Zone(p))
+            {
+                taps = clock.Seconds - tapped < .65 ? taps + 1 : 1; tapped = clock.Seconds;
+                string reaction = cat.React(area, taps);
+                if (reaction == "pet") Stroke(); else { Wake(); touch = reaction; }
+            }
             else if (grab != null) { drag = true; UpdatePet(PetEngine.Dt); }
             ReleaseMouseCapture();
         };
@@ -110,23 +120,40 @@ public sealed partial class Pet
     void Power(object sender, PowerModeChangedEventArgs e) => Dispatcher.InvokeAsync(() => { accum = 0; last = 0; sampled = 0; });
     void Wake() { prefs.AwakeUntil = clock.UtcNow.AddMinutes(10); Save(); }
     void Stroke() { prefs.Activity.Interaction = clock.UtcNow; Wake(); touch = "pet"; cat.Stroke(clock.UtcNow); Save("pet"); }
+    Window? toy;
+    void UpdateWand(Native.Point p)
+    {
+        if (!wand || focus || night || paused) { toy?.Hide(); return; }
+        if (toy == null)
+        {
+            var feather = new System.Windows.Shapes.Path { Data = System.Windows.Media.Geometry.Parse("M 2,2 L 20,19 Q 31,8 33,28 Q 19,30 20,19 M 20,19 Q 12,25 17,32 Q 25,28 20,19"), Stroke = Accent, Fill = Brush("#FFB15A"), StrokeThickness = 2 };
+            toy = new Window { WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = System.Windows.Media.Brushes.Transparent, Content = feather, Width = 36, Height = 36, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Topmost = true, ShowActivated = false };
+            toy.SourceInitialized += (_, _) => Native.Pass(new System.Windows.Interop.WindowInteropHelper(toy).Handle, true);
+        }
+        if (!toy.IsVisible) toy.Show();
+        Native.Place(new System.Windows.Interop.WindowInteropHelper(toy).Handle, p.X + 3, p.Y + 3, (int)(36 * desktop.Nearest(p.X, p.Y).Dpi));
+    }
     void UpdatePet(double elapsed)
     {
         if (desktop.Full || desktop.Locked || hidden)
         {
-            if (IsMouseCaptured) ReleaseMouseCapture();
+            toy?.Hide(); if (IsMouseCaptured) ReleaseMouseCapture();
             if (IsVisible) Hide(); return;
         }
         if (!IsVisible) Show();
         if (grab != null && !drag) return;
         var p = Native.Cursor;
+        if (elapsed > 0 && lastPointer.X != 0) speed = new Vector(p.X - lastPointer.X, p.Y - lastPointer.Y).Length / elapsed / desktop.Nearest(p.X, p.Y).Dpi;
+        lastPointer = p;
+        desktop = desktop with { MouseX = p.X, MouseY = p.Y };
+        UpdateWand(p);
         int k = PetEngine.Pixels(desktop.Nearest(p.X, p.Y), size);
         double x = p.X + (24 - (grab?.X ?? 0)) * k, y = p.Y + (44 - (grab?.Y ?? 0)) * k;
         accum = Math.Min(5 * PetEngine.Dt, accum + elapsed);
         while (accum >= PetEngine.Dt)
         {
-            motion = engine.Step(motion, new(drag, x, y, touch, night, focus, paused, size, auto, climb), desktop);
-            if (motion.Sound != null) { Play(motion.Sound); touch = null; }
+            motion = engine.Step(motion, new(drag, x, y, touch, night, focus, paused, size, auto, climb, cat, wand, speed), desktop);
+            if (motion.Sound != null) { Play(motion.Sound); if (motion.Sound == touch) touch = null; }
             accum -= PetEngine.Dt;
         }
         Draw();
@@ -158,13 +185,13 @@ public sealed partial class Pet
             night = prefs.Sleeping(clock.UtcNow, clock.Zone);
             Pulse(now);
             UpdatePet(elapsed > 1 ? PetEngine.Dt : elapsed);
-            timer.Interval = TimeSpan.FromMilliseconds(!IsVisible ? 250 : drag || motion.Moving ? 16 : 75);
+            timer.Interval = TimeSpan.FromMilliseconds(!IsVisible ? 250 : wand || drag || motion.Moving ? 16 : 75);
         };
         timer.Interval = TimeSpan.FromMilliseconds(50); timer.Start();
     }
     void Finish()
     {
-        CloseData();
+        toy?.Close(); CloseData();
         SystemEvents.SessionSwitch -= Session;
         SystemEvents.DisplaySettingsChanged -= Display;
         SystemEvents.PowerModeChanged -= Power;
@@ -185,12 +212,3 @@ public sealed partial class Pet
     }
 #endif
 }
-
-
-
-
-
-
-
-
-

@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -146,10 +146,3 @@ public sealed partial class Pet : Window
         Application.Current.Shutdown();
     }
 }
-
-
-
-
-
-
-

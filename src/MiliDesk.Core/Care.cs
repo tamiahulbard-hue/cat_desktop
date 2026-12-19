@@ -1,4 +1,4 @@
-﻿namespace MiliDesk.Core;
+namespace MiliDesk.Core;
 
 public sealed partial class Preferences
 {
@@ -15,7 +15,7 @@ public sealed partial class Preferences
     public DateTimeOffset AwakeUntil { get; set; }
     public bool Sleeping(DateTimeOffset utc, TimeZoneInfo zone) => utc >= AwakeUntil && Schedule.Asleep(TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(utc, zone).DateTime), Bed, Rise);
 }
-public sealed class Care
+public sealed partial class Care
 {
     public double Food { get; set; } = 80;
     public double Mood { get; set; } = 75;
@@ -30,13 +30,16 @@ public sealed class Care
         if (Last == default) { Last = now; return; }
         double seconds = liveSeconds ?? (now - Last).TotalSeconds;
         seconds = Math.Clamp(seconds, 0, 8 * 3600);
-        double hours = 0;
+        double hours = 0; double sleeping = 0; Boredom = Math.Min(100, Boredom + seconds / 25);
         while (seconds > 0)
         {
             double part = Math.Min(60, seconds);
-            hours += part / 3600 * (p.Sleeping(now.AddSeconds(-seconds + part / 2), zone) ? .5 : 1);
+            bool asleep = p.Sleeping(now.AddSeconds(-seconds + part / 2), zone);
+            if (asleep) sleeping += part / 3600;
+            hours += part / 3600 * (asleep ? .5 : 1);
             seconds -= part;
         }
+        Energy = Math.Clamp(Energy + sleeping * 15 - (hours - .5 * sleeping) * 4, 0, 100);
         Last = now;
         Food = Math.Max(0, Food - hours * 3); Mood = Math.Max(0, Mood - hours);
         if (Food < 25) Hungry = true;
@@ -51,7 +54,7 @@ public sealed class Care
     public void Stroke(DateTimeOffset now)
     {
         if ((now - StrokeTime).TotalSeconds < 30) return;
-        StrokeTime = now; Mood = Math.Min(100, Mood + 3);
+        Bond = Math.Min(100, Bond + 1); Boredom = 0; StrokeTime = now; Mood = Math.Min(100, Mood + 3);
     }
 }
 public interface IPetStore

@@ -1,8 +1,12 @@
-﻿# 米粒 · MiliDesk
+# 米粒 · MiliDesk
 
-一只会在窗沿走路、蜷在任务栏打盹的橘白像素猫。Windows 11 x64，简体中文，默认离线。当前是本地 1.0.0-preview.1 候选版，尚未公开发布。
+一只会在窗沿走路、蜷在任务栏打盹的橘白像素猫。Windows 11 x64，简体中文，默认离线。[下载已发布版本](https://github.com/tamiahulbard-hue/cat_desktop/releases) · [各轮构建](https://github.com/tamiahulbard-hue/cat_desktop/actions)。main 分支可能包含更新的功能。
 
 ![米粒的原创像素动作](docs/poses.png)
+
+## 1.1 · 灵动陪伴
+
+96×96 像素原画，共 47 组动作 373 帧。右键开启逗猫棒，移动鼠标引导米粒，右键收起。试试点尾巴、摸头、揉肚子。精力和好感度影响互动，快速连点会闹小脾气。切换到距离适合的普通前台窗口时可以跨窗跳跃。桌面活动会在全屏、锁定和专注时收敛。
 
 ## 开始使用
 

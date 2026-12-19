@@ -1,5 +1,7 @@
-﻿. "$PSScriptRoot\common.ps1"
+param([ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')][string]$Version)
+. "$PSScriptRoot\common.ps1"
 $root = (New-Item -ItemType Directory -Force -Path .\artifacts).FullName
+if($Version){$root=(New-Item -ItemType Directory -Force -Path (Join-Path $root $Version)).FullName}
 $stage = (New-Item -ItemType Directory -Path (Join-Path $root ([guid]::NewGuid().ToString()))).FullName
 $name = 'MiliDesk-win-x64'
 $out = Join-Path $stage $name
