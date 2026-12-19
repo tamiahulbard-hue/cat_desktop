@@ -65,3 +65,6 @@ v1.1 远端 CI 通过。v1.2 自检改用当前帧头部，加入全屏隐藏开
 
 ## v1.2.0 · 像素小屋、昼夜窗景、鱼干奖励与分层换装
 Release 构建与 30 项 xUnit 测试通过。执行 scripts/publish.ps1 -Version 1.2.0 生成 win-x64 包，SHA256 已核对。远端构建结果见 Actions。
+
+## v1.3.0 · 成长等级、六档关系、每日手账、足迹徽章与节日礼物
+Release 构建与 33 项 xUnit 测试通过。执行 scripts/publish.ps1 -Version 1.3.0 生成 win-x64 包，SHA256 已核对。远端构建结果见 Actions。

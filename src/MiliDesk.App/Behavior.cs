@@ -158,7 +158,10 @@ public sealed partial class Pet
         accum = Math.Min(5 * PetEngine.Dt, accum + elapsed);
         while (accum >= PetEngine.Dt)
         {
+            var prior = motion.Pose;
             motion = engine.Step(motion, new(drag, x, y, touch, night, focus, paused, size, auto && !inside, climb, cat, wand && !inside, speed), desktop);
+            if (prior == "vault" && motion.Pose == "idle") cat.Journal.Record("climb", clock.UtcNow.ToLocalTime());
+            if (prior != motion.Pose && motion.Pose == "chase" && wand) cat.Journal.Record("play", clock.UtcNow.ToLocalTime());
             if (motion.Sound != null) { Play(motion.Sound); if (motion.Sound == touch) touch = null; }
             accum -= PetEngine.Dt;
         }

@@ -1,4 +1,4 @@
-﻿using System.Net.Http;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using MiliDesk.Core;
@@ -46,10 +46,16 @@ public sealed partial class Pet
             else if (TimeOnly.FromDateTime(local.DateTime) >= prefs.WeatherAt)
                 plan.Queue.Push(new("sky", 4, weather.Summary.Replace('\n', ' '), Tomorrow));
         }
+        int before = plan.Rounds;
         bool active = plan.Current is { Finished: false };
         int waiting = plan.Queue.Pending.Count;
         bool due = plan.Alerts.Any(a => a.Next <= now);
         var n = plan.Tick(now, Silent, Tomorrow);
+        if (plan.Rounds > before)
+        {
+            cat.Journal.Record("focus", plan.History[^1].End?.ToLocalTime() ?? local, 25);
+            cat.Bond = Math.Min(100, cat.Bond + 2); Save();
+        }
         focus = plan.Focused;
         if (n != null)
         {
@@ -211,7 +217,3 @@ public sealed partial class Pet
     }
 
 }
-
-
-
-

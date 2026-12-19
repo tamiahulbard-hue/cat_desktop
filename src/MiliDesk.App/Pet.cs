@@ -99,6 +99,7 @@ public sealed partial class Pet : Window
                 bool reading = pet.pose.Id == "read";
                 pet.plan.Current = pet.plan.Current! with { End = DateTimeOffset.UtcNow.AddSeconds(-1) };
                 pet.TickTools();
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" diary={pet.cat.Journal.FocusMinutes == 25}");
                 bool done = pet.plan.Current.Finished && pet.plan.Last.Contains("休息");
                 pet.Begin(rest: true);
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" read={reading} done={done} break={pet.plan.Current.Phase} todoOpen={todo.Done == null}");

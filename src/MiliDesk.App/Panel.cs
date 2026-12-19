@@ -83,7 +83,7 @@ public sealed partial class Pet
         second = now;
         if (now - settled >= 15) { Settle(); Save(); }
         TickTools();
-        if (cat.Home.Reward(DateOnly.FromDateTime(DateTime.Today), plan.Rounds) > 0) Save();
+        UpdateJournal();
         UpdateHome();
         if (panel != null)
         {
@@ -103,7 +103,8 @@ public sealed partial class Pet
         prefs.Activity.Interaction = clock.UtcNow;
         Settle();
         if (!cat.Feed()) { Say("已经吃饱啦"); return; }
-        prefs.AwakeUntil = clock.UtcNow.AddMinutes(10); touch = "eat"; Save("eat"); Say("好香呀，给你留一口。");
+        prefs.AwakeUntil = clock.UtcNow.AddMinutes(10); touch = "eat"; cat.Journal.Record("eat", clock.UtcNow.ToLocalTime());
+        cat.Bond = Math.Min(100, cat.Bond + 2); Save("eat"); Say("好香呀，给你留一口。");
     }
     void Say(string text, bool force = false)
     {

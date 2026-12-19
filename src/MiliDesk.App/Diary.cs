@@ -1,0 +1,53 @@
+using System.Windows;
+using System.Windows.Controls;
+namespace MiliDesk.App;
+
+public sealed partial class Pet
+{
+    void UpdateJournal()
+    {
+        var day = DateOnly.FromDateTime(DateTime.Today);
+        var j = cat.Journal;
+        bool first = !j.Pages.ContainsKey(day);
+        j.Visit(day);
+        var earned = cat.Home.Reward(day, plan.Rounds);
+        if (cat.Home.Fish >= 30) j.Mark("小鱼干收藏家", day);
+        if (!Silent && !focus && touch == null && !motion.Moving && cat.CheckGift(day) is string msg)
+        {
+            touch = cat.Bond == 100 ? "dance" : "gift"; Say(cat.Bond == 100 ? "最好的伙伴，今天也要一起玩！ " + msg : msg); Save();
+        }
+        else if (first || earned > 0) Save();
+    }
+    void ShowJournal()
+    {
+        UpdateJournal();
+        var j = cat.Journal;
+        var body = new StackPanel { Margin = new(16) };
+        var window = new Window
+        {
+            Title = "成长手账",
+            Owner = panel,
+            Background = Paper,
+            Foreground = Ink,
+            Width = 370,
+            Height = Math.Min(550, SystemParameters.WorkArea.Height),
+            Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            FontSize = panel!.FontSize
+        };
+        Label(body, $"{prefs.Name}  ·  Lv.{j.Level}  {cat.Relationship}", true);
+        Label(body, $"相伴 {j.Pages.Count} 天   ·   专注 {j.FocusMinutes} 分钟   ·   爬窗 {j.Climbs} 次");
+        Label(body, $"成长值 {j.Xp} / {12 * j.Level * j.Level}");
+        Add(body, new ProgressBar { Minimum = 0, Maximum = 12 * j.Level * j.Level, Value = j.Xp, Height = 8, Foreground = Accent });
+        Label(body, "足迹", true);
+        if (j.Badges.Count == 0) Label(body, "摸摸头，点亮第一枚徽章吧。");
+        foreach (var badge in j.Badges.OrderByDescending(a => a.Value)) Label(body, $"{badge.Value:yyyy-MM-dd}   {badge.Key}");
+        Label(body, "每日小记", true);
+        foreach (var day in j.Pages.OrderByDescending(a => a.Key))
+        {
+            Label(body, day.Key.ToString("yyyy-MM-dd"), true);
+            Label(body, day.Value.Entry(prefs.Name));
+        }
+        window.ShowDialog();
+    }
+}

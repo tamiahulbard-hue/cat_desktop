@@ -192,7 +192,7 @@ public sealed class PetEngine(IRandomSource random)
         {
             m.Gaze = Math.Abs(dx) + Math.Abs(dy) < 20 ? 0 : Math.Abs(dx) > Math.Abs(dy) ? dx < 0 ? 1 : 2 : dy < 0 ? 3 : 4;
             if (m.Left && m.Gaze is 1 or 2) m.Gaze = 3 - m.Gaze;
-            if (m.Near >= 1 && m.Cool <= 0 && Math.Abs(dx) > 70 * dpi)
+            if (m.Near >= (input.Needs?.Bond >= 40 ? .75 : 1) && m.Cool <= 0 && Math.Abs(dx) > 70 * dpi)
             {
                 m.Cool = 10;
                 if (random.Next(0, 100) < (input.Needs?.Curiosity ?? 50))
