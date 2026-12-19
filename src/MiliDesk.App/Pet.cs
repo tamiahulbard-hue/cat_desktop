@@ -38,6 +38,9 @@ public sealed partial class Pet : Window
         if (!first) { signal.Set(); return 0; }
         System.Windows.Forms.Application.EnableVisualStyles();
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        // Provide an ordinary foreground window even on machines running a fullscreen application.
+        Window? host = smoke ? new Window { Title = "MiliDesk · 输入焦点测试", Width = 300, Height = 130, Content = new TextBox { Text = "MiliDesk smoke test" } } : null;
+        host?.Show(); host?.Activate();
         var previous = Native.GetForegroundWindow();
         Pet pet;
         try { pet = new Pet(); }
@@ -52,12 +55,26 @@ public sealed partial class Pet : Window
         pet.Start();
         if (args.Contains("--smoke"))
         {
+            bool initiallyFull = pet.desktop.Full;
+            bool hiddenOnFull = false;
+            var switchMode = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+            switchMode.Tick += (_, _) =>
+            {
+                switchMode.Stop(); hiddenOnFull = pet.desktop.Full && !pet.IsVisible;
+                pet.prefs.HideFullscreen = false; pet.sampled = 0;
+            };
+            switchMode.Start();
             var end = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             end.Tick += (_, _) =>
             {
                 end.Stop();
-                var center = new Native.Point { X = pet.left + 25 * pet.scale, Y = pet.top + 22 * pet.scale };
-                bool opaque = Native.WindowFromPoint(center) == pet.hwnd;
+                var h = pet.pose.Heads[pet.frame];
+                int hx = h[0] + h[2] / 2;
+                var center = new Native.Point { X = pet.left + (pet.mirrored ? 95 - hx : hx) * pet.scale / 2, Y = pet.top + (h[1] + h[3] / 2) * pet.scale / 2 };
+                var actual = pet.picture.PointToScreen(new Point(pet.picture.ActualWidth * hx / 96, pet.picture.ActualHeight * (h[1] + 22) / 96));
+                bool aligned = Math.Abs(actual.X - center.X) < 3 && Math.Abs(actual.Y - center.Y) < 3;
+                var layer = Native.WindowFromPoint(center);
+                bool opaque = layer == pet.hwnd;
                 bool clear = Native.WindowFromPoint(new() { X = pet.left + 1, Y = pet.top + 1 }) != pet.hwnd;
                 bool focus = previous == Native.GetForegroundWindow();
                 bool inactive = Native.GetForegroundWindow() != pet.hwnd;
@@ -66,12 +83,14 @@ public sealed partial class Pet : Window
                 pet.Recall();
                 bool recovered = Native.WindowFromPoint(center) == pet.hwnd;
                 File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"),
-                    $"second={recalled} body={opaque} corner={clear} sameFocus={focus} inactive={inactive} pass={pass} recovered={recovered}");
+                    $"aligned={aligned} occluded={layer != 0 && !opaque} initiallyFull={initiallyFull} hiddenOnFull={hiddenOnFull} full={pet.desktop.Full} visible={pet.IsVisible} second={recalled} body={opaque} corner={clear} sameFocus={focus} inactive={inactive} pass={pass} recovered={recovered}");
                 var menu = pet.tray.ContextMenuStrip!;
                 menu.Show(new System.Drawing.Point(pet.left, pet.top));
                 bool menuOk = menu.Visible && menu.Items.Count > 5;
                 menu.Close();
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" menu={menuOk}");
+                pet.Open(3); pet.cat.Home.Equip(1); pet.frame = -1; pet.Draw();
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" room={pet.roomCat.Source != null && pet.scenery.Source != null}");
                 pet.Open(2); pet.Open(1);
                 var todo = new Todo(Guid.NewGuid(), "演示", null);
                 pet.plan.Todos.Add(todo); pet.Begin(todo.Id);
@@ -132,7 +151,8 @@ public sealed partial class Pet : Window
             bmp = new BitmapImage(new Uri(Path.Combine(Cats, file)));
             bmp.Freeze(); bitmaps[file] = bmp;
         }
-        picture.Source = bmp;
+        picture.Source = Decorate(bmp, a, index);
+        if (panel != null && roomCat != null) roomCat.Source = picture.Source;
         picture.RenderTransform = new ScaleTransform(mirror ? -1 : 1, 1);
     }
     void SetPass(bool value) { pass = value; Native.Pass(hwnd, value); }

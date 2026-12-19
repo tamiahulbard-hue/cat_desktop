@@ -28,6 +28,7 @@ public sealed partial class Pet
         {
             [$"{prefs.Name}   心情 {cat.Mood:F0}   饱腹 {cat.Food:F0}"] = () => Open(1),
             [wand ? "收起逗猫棒" : "逗猫棒"] = () => { wand = !wand; Wake(); Say(wand ? "在我附近移动鼠标，右键可以收起逗猫棒" : "下次再玩吧！"); },
+            ["米粒的小屋"] = EnterRoom,
             ["聊天"] = () => Open(0),
             ["喂食"] = Feed,
             ["唤醒十分钟"] = Wake,
@@ -61,10 +62,15 @@ public sealed partial class Pet
         items["退出"] = Exit;
         return items;
     }
+    Desktop SampleDesktop()
+    {
+        var sample = probe.Sample();
+        return prefs.HideFullscreen ? sample : sample with { Full = false };
+    }
     void Recall()
     {
-        SetPass(false); if (hidden) Toggle();
-        desktop = probe.Sample();
+        inside = false; SetPass(false); if (hidden) Toggle();
+        desktop = SampleDesktop();
         var s = desktop.Screens.FirstOrDefault(s => s.Primary) ?? desktop.Screens[0];
         scale = PetEngine.Pixels(s, size);
         motion = new(s.Work.R - 46 * scale, s.Work.B);
@@ -140,19 +146,19 @@ public sealed partial class Pet
             toy?.Hide(); if (IsMouseCaptured) ReleaseMouseCapture();
             if (IsVisible) Hide(); return;
         }
-        if (!IsVisible) Show();
+        if (!IsVisible && !inside) { Show(); left = int.MinValue; Topmost = false; Topmost = true; }
         if (grab != null && !drag) return;
         var p = Native.Cursor;
         if (elapsed > 0 && lastPointer.X != 0) speed = new Vector(p.X - lastPointer.X, p.Y - lastPointer.Y).Length / elapsed / desktop.Nearest(p.X, p.Y).Dpi;
         lastPointer = p;
         desktop = desktop with { MouseX = p.X, MouseY = p.Y };
-        UpdateWand(p);
+        if (!inside) UpdateWand(p);
         int k = PetEngine.Pixels(desktop.Nearest(p.X, p.Y), size);
         double x = p.X + (24 - (grab?.X ?? 0)) * k, y = p.Y + (44 - (grab?.Y ?? 0)) * k;
         accum = Math.Min(5 * PetEngine.Dt, accum + elapsed);
         while (accum >= PetEngine.Dt)
         {
-            motion = engine.Step(motion, new(drag, x, y, touch, night, focus, paused, size, auto, climb, cat, wand, speed), desktop);
+            motion = engine.Step(motion, new(drag, x, y, touch, night, focus, paused, size, auto && !inside, climb, cat, wand && !inside, speed), desktop);
             if (motion.Sound != null) { Play(motion.Sound); if (motion.Sound == touch) touch = null; }
             accum -= PetEngine.Dt;
         }
@@ -180,12 +186,12 @@ public sealed partial class Pet
         timer.Tick += (_, _) =>
         {
             double now = clock.Seconds;
-            if (now - sampled >= .25 || sampled == 0) { desktop = probe.Sample(); sampled = now; }
+            if (now - sampled >= .25 || sampled == 0) { desktop = SampleDesktop(); sampled = now; }
             double elapsed = now - last; last = now;
             night = prefs.Sleeping(clock.UtcNow, clock.Zone);
             Pulse(now);
             UpdatePet(elapsed > 1 ? PetEngine.Dt : elapsed);
-            timer.Interval = TimeSpan.FromMilliseconds(!IsVisible ? 250 : wand || drag || motion.Moving ? 16 : 75);
+            timer.Interval = TimeSpan.FromMilliseconds(!IsVisible && !inside ? 250 : wand || drag || motion.Moving ? 16 : 75);
         };
         timer.Interval = TimeSpan.FromMilliseconds(50); timer.Start();
     }

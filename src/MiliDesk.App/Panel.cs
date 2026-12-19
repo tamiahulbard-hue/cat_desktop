@@ -83,6 +83,8 @@ public sealed partial class Pet
         second = now;
         if (now - settled >= 15) { Settle(); Save(); }
         TickTools();
+        if (cat.Home.Reward(DateOnly.FromDateTime(DateTime.Today), plan.Rounds) > 0) Save();
+        UpdateHome();
         if (panel != null)
         {
             model.Refresh();
@@ -196,8 +198,8 @@ public sealed partial class Pet
             panel = new Window
             {
                 Title = "米粒   /   MiliDesk",
-                Width = 366,
-                Height = Math.Min(636, SystemParameters.WorkArea.Height),
+                Width = 406,
+                Height = Math.Min(714, SystemParameters.WorkArea.Height),
                 MinWidth = 330,
                 MinHeight = 320,
                 Background = Paper,
@@ -225,8 +227,8 @@ public sealed partial class Pet
                 tabs.Items.Add(new TabItem { Header = title, Padding = new(14, 6, 14, 6), Content = new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
                 return p;
             }
-            chat = Tab("聊天"); today = Tab("今日"); settings = Tab("设置");
-            BuildChat(); BuildToday(); BuildSettings();
+            home = Tab("小屋"); chat = Tab("聊天"); today = Tab("今日"); settings = Tab("设置");
+            BuildHome(); BuildChat(); BuildToday(); BuildSettings();
             panel.KeyDown += (_, e) => { if (e.Key == Key.Escape) panel.Close(); };
             bool closing = false;
             panel.Closing += (_, e) =>
@@ -237,10 +239,10 @@ public sealed partial class Pet
                 fade.Completed += (_, _) => panel?.Close();
                 panel.BeginAnimation(OpacityProperty, fade);
             };
-            panel.Closed += (_, _) => { PanelClosed(); panel = null; };
+            panel.Closed += (_, _) => { PanelClosed(); panel = null; Outside(); };
             panel.Show();
         }
-        tabs.SelectedIndex = tab; panel.Activate();
+        tabs.SelectedIndex = (tab + 1) % 4; panel.Activate();
     }
     void BuildSettings()
     {
@@ -260,6 +262,7 @@ public sealed partial class Pet
         Check(settings, "静音", prefs.Mute, v => { prefs.Mute = v; Save(); });
         Check(settings, "安静模式", prefs.Quiet, v => { prefs.Quiet = v; Save(); });
         Check(settings, "减少动态，停止自主走动", prefs.Still, v => { auto = !(prefs.Still = v); Save(); });
+        Check(settings, "全屏时自动隐藏", prefs.HideFullscreen, v => { prefs.HideFullscreen = v; sampled = 0; Save(); });
         Check(settings, "攀爬窗口", climb, v => { climb = prefs.Climb = v; Save(); });
         Check(settings, "大字模式", prefs.Large, v => { prefs.Large = v; panel!.FontSize = v ? 17 : 14; Save(); });
         Label(settings, "精力和好感度", true);

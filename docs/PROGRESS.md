@@ -61,3 +61,7 @@ Release 零警告，24/24。T10–T12 假 HTTP 与真实 DPAPI 往返、未授�
 
 ## v1.1.0 · 灵动陪伴，96 像素动画、跨窗跳跃、好感互动与逗猫棒
 Release 构建与 28 项 xUnit 测试通过。执行 scripts/publish.ps1 -Version 1.1.0 生成 win-x64 包，SHA256 已核对。远端构建结果见 Actions。
+v1.1 远端 CI 通过。v1.2 自检改用当前帧头部，加入全屏隐藏开关。实测 initiallyFull=True、hiddenOnFull=True，允许显示后 visible/aligned/menu/room/read/done=True。全屏环境探测到上层窗口，body/recovered=False，普通桌面穿透与恢复仍待复验。
+
+## v1.2.0 · 像素小屋、昼夜窗景、鱼干奖励与分层换装
+Release 构建与 30 项 xUnit 测试通过。执行 scripts/publish.ps1 -Version 1.2.0 生成 win-x64 包，SHA256 已核对。远端构建结果见 Actions。

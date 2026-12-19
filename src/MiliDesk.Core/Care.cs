@@ -7,6 +7,7 @@ public sealed partial class Preferences
     public TimeOnly Bed { get; set; } = new(23, 30);
     public TimeOnly Rise { get; set; } = new(7, 30);
     public bool Mute { get; set; }
+    public bool HideFullscreen { get; set; } = true;
     public bool Quiet { get; set; }
     public bool Still { get; set; }
     public bool Climb { get; set; } = true;

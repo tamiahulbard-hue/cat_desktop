@@ -1,7 +1,9 @@
 from sprites import build,root
 import math, wave, struct
 build()
-audio = root / 'audio'
+import studio
+studio.build()
+audio = root / 'assets/audio'
 audio.mkdir(exist_ok=True)
 for name, notes in dict(pet=[71,75,70,74],eat=[485,320,450],land=[162,103],bell=[659,831,988,1318]).items():
     length = dict(pet=.17, eat=.09, land=.065, bell=.2)[name]
@@ -15,5 +17,3 @@ for name, notes in dict(pet=[71,75,70,74],eat=[485,320,450],land=[162,103],bell=
                 env=math.sin(math.pi*t/length)**1.5
                 val=env*pulse*(math.sin(phase)+.25*math.sin(phase*2))
                 wav.writeframesraw(struct.pack('<h',int(val*2350)))
-
-
