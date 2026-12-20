@@ -68,3 +68,6 @@ Release 构建与 30 项 xUnit 测试通过。执行 scripts/publish.ps1 -Versio
 
 ## v1.3.0 · 成长等级、六档关系、每日手账、足迹徽章与节日礼物
 Release 构建与 33 项 xUnit 测试通过。执行 scripts/publish.ps1 -Version 1.3.0 生成 win-x64 包，SHA256 已核对。远端构建结果见 Actions。
+
+## v1.4.0 · 可选模型服务、六种性格、日记润色与受限情绪动画
+Release 构建与 39 项 xUnit 测试通过。执行 scripts/publish.ps1 -Version 1.4.0 生成 win-x64 包，SHA256 已核对。远端构建结果见 Actions。

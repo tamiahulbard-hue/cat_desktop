@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using MiliDesk.Core;
 using MiliDesk.Windows;
@@ -18,9 +18,18 @@ public sealed partial class Pet
     CancellationTokenSource? sending;
     bool unreadable;
     int generation;
+    string Hello() => prefs.Character switch
+    {
+        "傲娇" => "才没有在等你呢，刚好路过。",
+        "高冷" => "来了？坐。",
+        "活泼" => "今天的第一场探险，想去哪儿？",
+        "治愈" => "这里给你留了一个暖暖的位置，慢慢来。",
+        "学习搭子" => "把今天的第一件事写进待办吧。",
+        _ => "今天想从哪件小事开始？"
+    };
     void LoadChat()
     {
-        vault = new(folder); service = new(http, vault, db, clock);
+        greeting = Hello(); vault = new(folder); service = new(http, vault, db, clock);
         try { memories = db.Memories(vault); } catch { unreadable = true; }
         prefs.Activity.Interaction = clock.UtcNow;
     }
@@ -36,7 +45,7 @@ public sealed partial class Pet
     {
         CancelChat(); recent.Clear();
         foreach (var key in plan.Queue.Pending.Keys.Where(k => k.StartsWith("talk")).ToArray()) plan.Queue.Pending.Remove(key);
-        bubble?.Hide(); greeting = "今天想从哪件小事开始？";
+        bubble?.Hide(); greeting = Hello();
         if (panel != null) RenderChat();
     }
     void ChatPulse()
@@ -69,6 +78,7 @@ public sealed partial class Pet
         var result = await service.ReplyAsync(new(text, test ? [] : recent.ToArray(), test ? [] : memories.ToArray(), prefs.Name, (int)cat.Mood), prefs, cancel.Token);
         sending = null;
         if (version != generation || exiting) return;
+        if (result.Ok && result.Emotion != null && !test && !Silent && !focus) touch = result.Emotion;
         if (proactive) { Greet(result.Ok ? result.Text : text); return; }
         if (panel == null) return;
         note.Text = result.Ok ? test ? "测试成功，已计入用量。" : "收到回复啦。" : result.Text;
@@ -107,7 +117,7 @@ public sealed partial class Pet
     void RenderChat()
     {
         var u = service.Usage();
-        mode.Text = (prefs.Online ? $"联网 · {prefs.Model}" : "本地互动模式 · 自由聊天请在设置启用") + "\n" +
+        mode.Text = (prefs.Online ? $"{prefs.Provider} · {prefs.Model}" : "本地互动模式 · 自由聊天请在设置启用") + "\n" +
             $"今日 {u.Count}/{prefs.Daily} 次   本月约 {u.Total:F6} 美元\n其中 {u.Estimated} 次保留预估";
         transcript.Children.Clear();
         Label(transcript, greeting);
@@ -150,34 +160,66 @@ public sealed partial class Pet
     void ServiceSettings()
     {
         Label(settings, "对话与费用", true);
-        Label(settings, "启用后，OpenAI 将收到提问、最多六轮对话、猫名与心情及最多三条获准记忆。请求 store=false，服务商仍可能保留数据。API 与 ChatGPT Plus 分开计费。测试和主动对话也计费。");
+        Label(settings, "选中的服务将收到提问、最多六轮对话、猫名、心情、性格及最多三条授权记忆。仅 OpenAI 发送 store=false。服务可能留存数据。云端调用单独计费，包含测试、日记润色和主动对话。");
+        Label(settings, "性格");
+        var personality = Add(settings, new ComboBox { ItemsSource = Models.Personas.Keys, SelectedItem = prefs.Character });
+        personality.SelectionChanged += (_, _) => { if (personality.SelectedItem is string who) { prefs.Character = who; Forget(); Save(); } };
+        Label(settings, "模型服务");
+        var providers = Add(settings, new ComboBox { ItemsSource = Models.Routes.Keys, SelectedItem = prefs.Provider });
+        var destination = Field(settings, Models.Route(prefs.Provider, prefs.Endpoint) ?? "", "完整的 HTTPS chat/completions 地址");
+        destination.IsReadOnly = prefs.Provider != "兼容接口";
+        Label(settings, "Ollama 仅访问本机 11434 端口，无需密钥。请自行确保本机模型不转发云端。兼容接口填写可信 HTTPS 完整地址。切换服务需重新输入对应密钥，替换旧密钥。");
         Check(settings, "使用确认过的记忆", prefs.MemoryOn, v => { prefs.MemoryOn = v; Forget(); Save(); });
         Check(settings, "允许主动搭话", prefs.Talk, v => { prefs.Talk = v; CancelChat(); Save(); });
         Check(settings, "主动搭话也允许联网（收费）", prefs.CloudTalk, v => { prefs.CloudTalk = v; CancelChat(); Save(); });
         Label(settings, "个人 API 密钥   ·   留空沿用本机密钥");
         var key = Add(settings, new PasswordBox { Padding = new(6) });
         Label(settings, "模型");
-        var model = Add(settings, new ComboBox { ItemsSource = Responses.Prices.Keys, SelectedItem = prefs.Model });
+        var model = Add(settings, new ComboBox { ItemsSource = Responses.Prices.Keys, IsEditable = true, Text = prefs.Model });
+        var rates = Add(settings, new StackPanel());
+        Label(rates, "每百万输入 / 输出 token 美元价（按服务商最新价填写）");
+        var pair = Row(rates);
+        var rateIn = Field(pair, prefs.InputRate.ToString(), "输入价格"); var rateOut = Field(pair, prefs.OutputRate.ToString(), "输出价格");
+        void Rates() { rates.Visibility = providers.SelectedItem is "OpenAI" or "Ollama" ? Visibility.Collapsed : Visibility.Visible; }
+        Rates();
+        providers.SelectionChanged += (_, _) =>
+        {
+            if (providers.SelectedItem is not string provider) return;
+            key.Clear(); Rates(); destination.IsReadOnly = provider != "兼容接口";
+            destination.Text = Models.Routes[provider];
+            model.Text = provider switch { "OpenAI" => "gpt-5.4-mini", "DeepSeek" => "deepseek-flash", "通义千问" => "qwen-plus", "智谱" => "glm-4.5-flash", _ => "" };
+            rateIn.Clear(); rateOut.Clear();
+        };
         Label(settings, "每日次数与每月美元上限（本机估算，以平台账单为准）");
         var limits = Row(settings); var daily = Field(limits, prefs.Daily.ToString(), "每日次数");
         var budget = Field(limits, prefs.Budget.ToString(), "每月美元");
-        Btn(settings, "同意并保存，启用联网", () =>
+        Btn(settings, "同意并启用所选服务", () =>
         {
-            if (model.SelectedItem == null || !int.TryParse(daily.Text, out var count) || count < 1 || !decimal.TryParse(budget.Text, out var usd) || usd <= 0)
+            if (string.IsNullOrWhiteSpace(model.Text) || providers.SelectedItem is not string provider || !int.TryParse(daily.Text, out var count) || count < 1 || !decimal.TryParse(budget.Text, out var usd) || usd <= 0)
             {
                 Say("请检查模型和预算"); return;
             }
+            var path = Models.Route(provider, destination.Text.Trim());
+            if (path == null) { Say("请核对 HTTPS 接口路径"); return; }
+            decimal input = 0, output = 0;
+            if (provider == "OpenAI" && !Responses.Prices.ContainsKey(model.Text.Trim())) { Say("请从下拉框选择已有计价的模型。"); return; }
+            if (provider is not ("OpenAI" or "Ollama") && (!decimal.TryParse(rateIn.Text, out input) || !decimal.TryParse(rateOut.Text, out output) || input <= 0 || output <= 0)) { Say("需填写有效的美元单价"); return; }
+            if (provider == "兼容接口" && MessageBox.Show(panel!, $"请确认信任此服务并向它发送凭据及聊天数据。\n{path}", "确认接收方", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             try
             {
-                if (!string.IsNullOrWhiteSpace(key.Password)) vault.Put(key.Password.Trim());
+                if (provider != "Ollama")
+                {
+                    if (!string.IsNullOrWhiteSpace(key.Password)) vault.PutFor(path, key.Password.Trim());
+                    if (string.IsNullOrEmpty(vault.ReadFor(path))) { Say("请填写此服务的专用密钥"); return; }
+                }
                 key.Clear();
-                if (string.IsNullOrEmpty(vault.Read())) { Say("请先填写自己的 API 密钥"); return; }
             }
             catch { Say("密钥保护失败，请检查当前 Windows 账户"); return; }
-            CancelChat(); prefs.Daily = count; prefs.Budget = usd; prefs.Model = (string)model.SelectedItem;
-            prefs.Online = true; Save(); RenderChat(); Say("联网已启用");
+            Forget(); prefs.Provider = provider; prefs.Endpoint = provider == "兼容接口" ? path : "";
+            prefs.Daily = count; prefs.Budget = usd; prefs.Model = model.Text.Trim(); prefs.InputRate = input; prefs.OutputRate = output;
+            prefs.Online = true; Save(); RenderChat(); Say(provider + " 已启用");
         }, true);
-        Btn(settings, "测试连接（消耗一次请求）", async () => await Send("请回答你好", test: true));
+        Btn(settings, "测试已保存的服务（可能计费）", async () => await Send("请回答你好", test: true));
         Btn(settings, "断开 API", () => { prefs.Online = false; Forget(); Save(); Say("已切换到本地互动"); });
         Btn(settings, "断开并删除本机密钥", () =>
         {
@@ -186,4 +228,3 @@ public sealed partial class Pet
         });
     }
 }
-

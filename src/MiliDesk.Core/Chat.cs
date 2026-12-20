@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 namespace MiliDesk.Core;
 
 public partial class Preferences
@@ -38,12 +38,13 @@ public record Memory(Guid Id, string Kind, string Text, bool Cloud, DateTimeOffs
 }
 public interface ISecretStore
 {
+    string? ReadFor(string route) => route == Models.Routes["OpenAI"] ? Read() : null;
     void Put(string key); string? Read(); void Clear();
     string Seal(string text); string Open(string data);
 }
 public interface IMemoryStore { List<Memory> Memories(ISecretStore vault); Task SaveMemories(IEnumerable<Memory> list, ISecretStore vault); }
 public record Turn(string User, string Reply);
 public record ChatInput(string Text, Turn[] Recent, Memory[] Memories, string Name, int Mood);
-public record Answer(bool Ok, string Text);
+public record Answer(bool Ok, string Text, string? Emotion = null);
 public record Charge(Guid Id, DateOnly Day, string Model, int Input, int Output, decimal Reserved, decimal MicroUsd, string Status);
 public interface IChatProvider { Task<Answer> ReplyAsync(ChatInput input, Preferences p, CancellationToken cancel); }

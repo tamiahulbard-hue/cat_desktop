@@ -4,6 +4,10 @@
 
 ![米粒的原创像素动作](docs/poses.png)
 
+## 1.4 · 对话与性格
+
+支持 OpenAI Responses、[DeepSeek](https://api-docs.deepseek.com/)、[通义千问](https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope)、[智谱](https://docs.bigmodel.cn/cn/guide/develop/openai/introduction)、自定义 HTTPS Chat Completions 与 [Ollama](https://docs.ollama.com/api/chat)。自行启动 Ollama 并填写已安装的本地模型名。新云端模型需填写最新的每百万 token 美元价，模型可用性和额外费用以服务商为准。自选性格和八种安全表情。更换接收方时清空上下文，重新输入密钥。不同服务只保存最近一个云端密钥。
+
 ## 1.3 · 成长手账
 
 打开小屋的「成长 · 日记与成就」。按本机日期记录相伴天数、专注分钟、有效摸头、爬窗与玩耍次数。不记录任务内容。好感度达 20、40、60、80、100 时关系升级，达到 80 后每天有一次礼物。关注节日彩蛋。离开不会扣好感。

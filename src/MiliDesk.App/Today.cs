@@ -8,7 +8,7 @@ namespace MiliDesk.App;
 public sealed partial class Pet
 {
     Planner plan = null!;
-    readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(15) };
+    readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(15) };
     readonly CancellationTokenSource stop = new();
     Forecast forecast = null!;
     Weather? weather;

@@ -46,8 +46,20 @@ public sealed partial class Pet
         foreach (var day in j.Pages.OrderByDescending(a => a.Key))
         {
             Label(body, day.Key.ToString("yyyy-MM-dd"), true);
-            Label(body, day.Value.Entry(prefs.Name));
+            var original = day.Value.Entry(prefs.Name);
+            var entry = Label(body, original);
+            if (prefs.Online) Btn(body, "发送本条到 " + prefs.Provider + " 润色（可能计费）", async () =>
+            {
+                if (sending != null) return;
+                int version = generation;
+                using var cancel = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
+                sending = cancel;
+                entry.Text = original + "\n正在润色…";
+                var result = await service.ReplyAsync(new("请用猫咪口吻润色这篇日记，保留所有数字：" + original, [], [], prefs.Name, (int)cat.Mood), prefs, cancel.Token);
+                sending = null;
+                if (window.IsVisible && version == generation) entry.Text = original + "\n" + result.Text;
+            });
         }
-        window.ShowDialog();
+        window.Closed += (_, _) => CancelChat(); window.ShowDialog();
     }
 }
