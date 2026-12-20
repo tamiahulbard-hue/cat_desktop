@@ -3,6 +3,7 @@ namespace MiliDesk.Core;
 
 public partial class Preferences
 {
+    public bool English { get; set; }
     public string Provider { get; set; } = "OpenAI";
     public string Endpoint { get; set; } = "";
     public decimal InputRate { get; set; }

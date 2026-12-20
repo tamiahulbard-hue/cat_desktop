@@ -26,9 +26,10 @@ public sealed partial class Pet
     {
         Dictionary<string, Action> items = new()
         {
-            [$"{prefs.Name}   心情 {cat.Mood:F0}   饱腹 {cat.Food:F0}"] = () => Open(1),
+            [english ? model.Caption : $"{prefs.Name}   心情 {cat.Mood:F0}   饱腹 {cat.Food:F0}"] = () => Open(1),
             [wand ? "收起逗猫棒" : "逗猫棒"] = () => { wand = !wand; Wake(); Say(wand ? "在我附近移动鼠标，右键可以收起逗猫棒" : "下次再玩吧！"); },
             ["米粒的小屋"] = EnterRoom,
+            ["创意工坊"] = () => { Open(3); Workshop(); },
             ["聊天"] = () => Open(0),
             ["喂食"] = Feed,
             ["唤醒十分钟"] = Wake,

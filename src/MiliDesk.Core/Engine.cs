@@ -8,7 +8,7 @@ public struct Motion(double x, double y)
     public double JumpTime, OriginX, OriginY, GoalY, SlideSpeed;
     public nint Goal;
     public Platform? Anchor;
-    public bool Wrap, Missed;
+    public bool Wrap, Missed, Interacting;
     public bool Left, Bounced, Walking, Sleeping, Following;
     public string? Sound;
     public bool Moving => JumpTime > 0 || SlideSpeed > 0 || Walking || Pose is "lift" or "fall" or "land" or "climb" or "vault";
@@ -47,6 +47,7 @@ public sealed class PetEngine(IRandomSource random)
         m.Age += dt;
         m.Cool -= dt;
         m.Hold -= dt;
+        if (m.Hold <= 0) m.Interacting = false;
         Motion Pose(string id, double hold = 0)
         {
             if (m.Pose != id || hold > 0) m.Age = 0;
@@ -56,7 +57,7 @@ public sealed class PetEngine(IRandomSource random)
         }
         if (input.Drag)
         {
-            m.Wrap = false; m.JumpTime = m.SlideSpeed = 0; m.X = input.X; m.Y = input.Y; m.Anchor = null; m.Side = 0; m.Walking = m.Bounced = false; m.Hold = m.V = 0;
+            m.Interacting = false; m.Wrap = false; m.JumpTime = m.SlideSpeed = 0; m.X = input.X; m.Y = input.Y; m.Anchor = null; m.Side = 0; m.Walking = m.Bounced = false; m.Hold = m.V = 0;
             return Pose("lift");
         }
         bool fits = d.Front is { Area: var r } && r.T >= ceiling && r.T < w.B && r.Width >= 2 * b && r.B > r.T && r.L >= w.L && r.R <= w.R;
@@ -129,9 +130,10 @@ public sealed class PetEngine(IRandomSource random)
         if (input.Focus || input.Pause || !input.Auto || input.Night) m.Wrap = false;
         if (input.Touch != null && m.Side == 0)
         {
-            m.Walking = false; m.Sound = input.Touch; m.Sleeping = false;
+            m.Walking = false; m.Interacting = true; m.Sound = input.Touch; m.Sleeping = false;
             return Pose(input.Touch, input.Touch switch { "eat" => 1.02, "stretch" => .96, _ => .96 });
         }
+        if (m.Interacting && m.Hold > 0) return m;
         if (!input.Focus && m.Hold > 0 && m.Pose is not ("lick" or "ball" or "butterfly") && (m.Pose != "nap" || d.Idle >= 90)) return m;
         if (input.Night && m.Side == 0)
         {

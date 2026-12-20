@@ -14,6 +14,15 @@ public class NatureTests
         Assert.Equal("chase", engine.Step(new(700, 860), new(Needs: c, Wand: true), desk).Pose);
     }
     [Fact]
+    public void PlayAnimationIsNotInterruptedByTheNextTick()
+    {
+        var m = engine.Step(new(400, 860), new(Touch: "butterfly"), desk);
+        for (int i = 0; i < 45; i++) m = engine.Step(m, new(Auto: false), desk);
+        Assert.Equal("butterfly", m.Pose);
+        for (int i = 0; i < 20; i++) m = engine.Step(m, new(Auto: false), desk);
+        Assert.Equal("idle", m.Pose);
+    }
+    [Fact]
     public void TransferOrMiss()
     {
         var m = new Motion(450, 350) { Anchor = new(1, new(120, 350, 530, 640)) };

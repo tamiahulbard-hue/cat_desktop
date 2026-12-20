@@ -29,7 +29,7 @@ public sealed partial class Pet
     };
     void LoadChat()
     {
-        greeting = Hello(); vault = new(folder); service = new(http, vault, db, clock);
+        greeting = skin?.Data.Info.Greeting ?? Hello(); vault = new(folder); service = new(http, vault, db, clock);
         try { memories = db.Memories(vault); } catch { unreadable = true; }
         prefs.Activity.Interaction = clock.UtcNow;
     }
@@ -117,7 +117,7 @@ public sealed partial class Pet
     void RenderChat()
     {
         var u = service.Usage();
-        mode.Text = (prefs.Online ? $"{prefs.Provider} · {prefs.Model}" : "本地互动模式 · 自由聊天请在设置启用") + "\n" +
+        mode.Text = english ? (prefs.Online ? $"{prefs.Provider} · {prefs.Model}" : "Local mode · enable chat in Settings") + $"\nToday {u.Count}/{prefs.Daily}   Month ${u.Total:F6}   Estimated {u.Estimated}" : (prefs.Online ? $"{prefs.Provider} · {prefs.Model}" : "本地互动模式 · 自由聊天请在设置启用") + "\n" +
             $"今日 {u.Count}/{prefs.Daily} 次   本月约 {u.Total:F6} 美元\n其中 {u.Estimated} 次保留预估";
         transcript.Children.Clear();
         Label(transcript, greeting);
@@ -162,8 +162,8 @@ public sealed partial class Pet
         Label(settings, "对话与费用", true);
         Label(settings, "选中的服务将收到提问、最多六轮对话、猫名、心情、性格及最多三条授权记忆。仅 OpenAI 发送 store=false。服务可能留存数据。云端调用单独计费，包含测试、日记润色和主动对话。");
         Label(settings, "性格");
-        var personality = Add(settings, new ComboBox { ItemsSource = Models.Personas.Keys, SelectedItem = prefs.Character });
-        personality.SelectionChanged += (_, _) => { if (personality.SelectedItem is string who) { prefs.Character = who; Forget(); Save(); } };
+        var personality = Add(settings, new ComboBox { ItemsSource = Models.Personas.Keys.Select(k => new { Key = k, Name = Tr(k) }), DisplayMemberPath = "Name", SelectedValuePath = "Key", SelectedValue = prefs.Character });
+        personality.SelectionChanged += (_, _) => { if (personality.SelectedValue is string who) { prefs.Character = who; Forget(); Save(); } };
         Label(settings, "模型服务");
         var providers = Add(settings, new ComboBox { ItemsSource = Models.Routes.Keys, SelectedItem = prefs.Provider });
         var destination = Field(settings, Models.Route(prefs.Provider, prefs.Endpoint) ?? "", "完整的 HTTPS chat/completions 地址");

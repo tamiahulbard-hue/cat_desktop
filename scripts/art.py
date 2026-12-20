@@ -3,6 +3,10 @@ import math, wave, struct
 build()
 import studio
 studio.build()
+import workshop
+workshop.build()
+import demo
+demo.build()
 audio = root / 'assets/audio'
 audio.mkdir(exist_ok=True)
 for name, notes in dict(pet=[71,75,70,74],eat=[485,320,450],land=[162,103],bell=[659,831,988,1318]).items():

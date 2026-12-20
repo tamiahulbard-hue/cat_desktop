@@ -71,3 +71,9 @@ Release 构建与 33 项 xUnit 测试通过。执行 scripts/publish.ps1 -Versio
 
 ## v1.4.0 · 可选模型服务、六种性格、日记润色与受限情绪动画
 Release 构建与 39 项 xUnit 测试通过。执行 scripts/publish.ps1 -Version 1.4.0 生成 win-x64 包，SHA256 已核对。远端构建结果见 Actions。
+
+### 后续迭代核对
+v1.1–v1.4 已分别推送并通过 GitHub Actions。构建记录见 50508016312、50508972964、50509075408 和 50568197456。v1.5 从暂存文件导出干净源码，首次离线还原出现 NU1900，联网按锁文件重新还原后 0 警告、0 错误，49 项测试通过。英文面板、小屋、日记、看书、休息、雪团切换、工坊动画预览和恢复默认外观在临时档 WPF 自检通过。全屏覆盖下窗口命中复验仍未通过，详见 v1.1 后的记录。其他待验项见 MANUAL_TESTS.md。未调用真实模型服务。五轮迭代按 main 提交和 Actions 分别交付，未创建新 Release。
+
+## v1.5.0 · 创意工坊、雪团兔、预览导入、英文操作界面和手动更新检查
+Release 构建与 49 项 xUnit 测试通过。执行 scripts/publish.ps1 -Version 1.5.0 生成 win-x64 包，SHA256 已核对。远端构建结果见 Actions。

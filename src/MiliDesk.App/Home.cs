@@ -25,14 +25,15 @@ public sealed partial class Pet
     ImageSource Decorate(BitmapSource face, ActionSet action, int i)
     {
         int outfit = cat.Home.Costume;
-        if (outfit <= 0 || outfit > 8 || action.Id == "roll") return face;
+        var accessory = skin?.Data.Info.Accessory;
+        if ((outfit <= 0 && accessory == null) || outfit > 8 || action.Id == "roll") return face;
         var pos = action.Heads[i];
         var visual = new DrawingVisual();
         RenderOptions.SetBitmapScalingMode(visual, BitmapScalingMode.NearestNeighbor);
         using (var dc = visual.RenderOpen())
         {
             dc.DrawImage(face, new Rect(0, 0, 96, 96));
-            dc.DrawImage(Sprite("wear" + outfit), new Rect(pos[0] + pos[2] / 2 - 40, pos[1] - 9, 80, 80));
+            dc.DrawImage(outfit == 0 ? skin!.Images[accessory!] : Sprite("wear" + outfit), new Rect(pos[0] + pos[2] / 2 - 40, pos[1] - 9, 80, 80));
         }
         var result = new RenderTargetBitmap(96, 96, 96, 96, PixelFormats.Pbgra32);
         result.Render(visual); result.Freeze(); return result;
@@ -47,9 +48,9 @@ public sealed partial class Pet
     {
         if (panel == null || wallet == null) return;
         var h = cat.Home;
-        wallet.Text = $"Lv.{cat.Journal.Level}  {cat.Relationship}    ·    小鱼干 {h.Fish}";
+        wallet.Text = english ? $"Lv.{cat.Journal.Level}   {Tr(cat.Relationship)}   ·   Fish {h.Fish}" : $"Lv.{cat.Journal.Level}  {cat.Relationship}    ·    小鱼干 {h.Fish}";
         string day = DateTime.Now.Hour is < 6 or >= 19 ? "night" : weather?.Rain >= 60 ? "rain" : "day";
-        scenery.Source = Sprite(day); cushion.Source = Sprite("bed" + h.Bed);
+        scenery.Source = Sprite(day); cushion.Source = h.Bed == 0 && skin?.Data.Info.Furniture is { } furniture ? skin.Images[furniture] : Sprite("bed" + h.Bed);
         double[] values = [cat.Food, cat.Mood, cat.Energy, cat.Bond];
         for (int j = 0; j < meters.Count; j++) { meters[j].Value = values[j]; meters[j].ToolTip = $"{values[j]:F0} / 100"; }
     }
@@ -76,7 +77,7 @@ public sealed partial class Pet
         Btn(r, "摸摸", Stroke); Btn(r, "回桌面", () => { Outside(); panel!.Close(); Recall(); });
         wallet = Label(home, "", true);
         Label(home, "每天相伴 +1，完成一轮专注 +2。拥有的物品可免费换回。");
-        Btn(home, "成长 · 日记与成就", ShowJournal);
+        var more = Row(home); Btn(more, "成长 · 日记与成就", ShowJournal); Btn(more, "创意工坊", Workshop, true);
         shop = Add(home, new StackPanel()); RenderShop(); UpdateHome();
     }
     void RenderShop()

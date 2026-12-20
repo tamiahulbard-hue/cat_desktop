@@ -33,14 +33,14 @@ public sealed partial class Pet
         Directory.CreateDirectory(folder);
         db = new(Path.Combine(folder, "mili.db"));
         (cat, prefs) = db.Restore(clock);
-        model = new(cat, prefs);
+        english = prefs.English; model = new(cat, prefs);
         size = prefs.Size; auto = !prefs.Still; climb = prefs.Climb;
         foreach (var name in new[] { "land", "pet", "eat", "bell" })
         {
             var player = new SoundPlayer(Path.Combine(Assets, "audio", name + ".wav"));
             player.Load(); sounds.Add(name, player);
         }
-        LoadTools();
+        RestoreSkin(); LoadTools();
     }
     void Save(string? action = null)
     {
@@ -65,7 +65,7 @@ public sealed partial class Pet
                 foreach (var file in Directory.GetFiles(folder))
                 {
                     var name = Path.GetFileName(file);
-                    if (name.StartsWith("mili.db", StringComparison.Ordinal) || name is "secrets.bin" or "secrets.tmp") File.Delete(file);
+                    if (name.StartsWith("mili.db", StringComparison.Ordinal) || name is "secrets.bin" or "secrets.tmp" or "active.milipack" or "active.milipack.tmp") File.Delete(file);
                 }
             }
             catch { MessageBox.Show("部分文件无法删除，请检查本地数据目录。"); }
@@ -108,7 +108,7 @@ public sealed partial class Pet
     }
     void Say(string text, bool force = false)
     {
-        if (panel != null) note.Text = text;
+        if (panel != null) note.Text = Tr(text);
         if (Silent && !force) return;
         bubble?.Close();
         var box = new Border
@@ -120,7 +120,7 @@ public sealed partial class Pet
             Padding = new(12, 7, 12, 7),
             Child = new TextBlock
             {
-                Text = text,
+                Text = Tr(text),
                 Foreground = Ink,
                 FontSize = 14,
                 TextWrapping = TextWrapping.Wrap,
@@ -160,7 +160,7 @@ public sealed partial class Pet
     }
     static TextBlock Label(Panel p, string text, bool title = false) => Add(p, new TextBlock
     {
-        Text = text,
+        Text = Tr(text),
         TextWrapping = TextWrapping.Wrap,
         FontWeight = title ? FontWeights.Bold : FontWeights.Normal,
         Foreground = title ? Accent : Ink
@@ -176,7 +176,7 @@ public sealed partial class Pet
     {
         var b = Add(p, new Button
         {
-            Content = text,
+            Content = Tr(text),
             Padding = new(10, 6, 10, 6),
             Background = strong ? Accent : Brush("#FFE7C6"),
             Foreground = strong ? Brushes.White : Ink,
@@ -187,7 +187,7 @@ public sealed partial class Pet
     }
     static CheckBox Check(Panel p, string label, bool value, Action<bool> changed)
     {
-        var b = Add(p, new CheckBox { Content = label, IsChecked = value, Foreground = Ink });
+        var b = Add(p, new CheckBox { Content = Tr(label), IsChecked = value, Foreground = Ink });
         b.Click += (_, _) => changed(b.IsChecked == true); return b;
     }
     void Open(int tab)
@@ -199,7 +199,7 @@ public sealed partial class Pet
             panel = new Window
             {
                 Title = "米粒   /   MiliDesk",
-                Width = 406,
+                Width = english ? 472 : 406,
                 Height = Math.Min(714, SystemParameters.WorkArea.Height),
                 MinWidth = 330,
                 MinHeight = 320,
@@ -225,7 +225,7 @@ public sealed partial class Pet
             StackPanel Tab(string title)
             {
                 var p = new StackPanel { Margin = new(0, 8, 5, 10) };
-                tabs.Items.Add(new TabItem { Header = title, Padding = new(14, 6, 14, 6), Content = new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
+                tabs.Items.Add(new TabItem { Header = Tr(title), Padding = new(14, 6, 14, 6), Content = new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
                 return p;
             }
             home = Tab("小屋"); chat = Tab("聊天"); today = Tab("今日"); settings = Tab("设置");
@@ -247,6 +247,10 @@ public sealed partial class Pet
     }
     void BuildSettings()
     {
+        Btn(settings, english ? "简体中文" : "English", () =>
+        {
+            english = prefs.English = !english; Save(); panel!.Close();
+        });
         Label(settings, "米粒的生活", true);
         Label(settings, "名字");
         var name = Field(settings, prefs.Name); name.MaxLength = 12;
@@ -269,11 +273,12 @@ public sealed partial class Pet
         Label(settings, "精力和好感度", true);
         Label(settings, $"精力 {cat.Energy:F0}   好感 {cat.Bond}   好奇心 {cat.Curiosity:F0}");
         Btn(settings, "一起玩逗猫棒", () => { wand = true; Wake(); panel!.Close(); });
+        Btn(settings, "创意工坊", Workshop);
         ServiceSettings();
         Label(settings, "本机存档", true); Label(settings, folder);
         Btn(settings, "清除本机数据并退出", () =>
         {
-            if (MessageBox.Show(panel!, "删除本机存档、备份、缓存、记忆和密钥？无法撤回，已发往服务商的内容不受影响。", "清除数据", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes) { erase = true; Exit(); }
+            if (MessageBox.Show(panel!, english ? "Permanently delete local data, backups, cache, memories and keys? Remote copies are unaffected." : "删除本机存档、备份、缓存、记忆和密钥？无法撤回，已发往服务商的内容不受影响。", english ? "Erase data" : "清除数据", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes) { erase = true; Exit(); }
         });
     }
 

@@ -89,7 +89,7 @@ public sealed partial class Pet : Window
                 bool menuOk = menu.Visible && menu.Items.Count > 5;
                 menu.Close();
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" menu={menuOk}");
-                pet.Open(3); pet.cat.Home.Equip(1); pet.frame = -1; pet.Draw();
+                english = pet.prefs.English = true; pet.Open(3); pet.cat.Home.Equip(1); pet.frame = -1; pet.Draw();
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" room={pet.roomCat.Source != null && pet.scenery.Source != null}");
                 pet.Open(2); pet.Open(1);
                 var todo = new Todo(Guid.NewGuid(), "演示", null);
@@ -103,7 +103,14 @@ public sealed partial class Pet : Window
                 bool done = pet.plan.Current.Finished && pet.plan.Last.Contains("休息");
                 pet.Begin(rest: true);
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" read={reading} done={done} break={pet.plan.Current.Phase} todoOpen={todo.Done == null}");
-                pet.Open(0); pet.Exit();
+                pet.Open(0);
+                var pack = ReadBytes(pet.RabbitPath);
+                pet.ApplySkin(pet.ReadPack(pack), pack);
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" rabbit={pet.skin?.Data.Poses.Count == 47}");
+                pet.Workshop();
+                pet.ApplySkin(null, null);
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" reset={pet.skin == null && !File.Exists(pet.CustomPath)}");
+                pet.Exit();
             };
             end.Start();
         }
@@ -128,7 +135,7 @@ public sealed partial class Pet : Window
         {
             foreach (var old in menu.Items.Cast<Forms.ToolStripItem>().ToArray()) old.Dispose();
             menu.Items.Clear();
-            foreach (var item in Options()) menu.Items.Add(item.Key, null, (_, _) => item.Value());
+            foreach (var item in Options()) menu.Items.Add(Tr(item.Key), null, (_, _) => item.Value());
             e.Cancel = false;
         };
         tray.ContextMenuStrip = menu; tray.Visible = true;
@@ -138,12 +145,14 @@ public sealed partial class Pet : Window
     }
     void Paint(string id, double ms, bool mirror = false, int? forced = null)
     {
-        var a = actions.GetValueOrDefault(id) ?? actions["idle"];
-        int index = forced ?? a.Frame(ms);
+        var a = ActiveActions.GetValueOrDefault(id) ?? ActiveActions["idle"];
+        int index = forced != null && a.Id == id ? Math.Clamp(forced.Value, 0, a.Frames.Length - 1) : a.Frame(ms);
         if (pose == a && frame == index && mirror == mirrored) return;
         pose = a; frame = index; mirrored = mirror;
         string file = a.Frames[index];
-        if (!bitmaps.TryGetValue(file, out var bmp))
+        BitmapSource? bmp;
+        if (skin?.Data.Poses.Count > 0) bmp = skin.Images[file];
+        else if (!bitmaps.TryGetValue(file, out bmp))
         {
             if (!File.Exists(Path.Combine(Cats, file)))
             {

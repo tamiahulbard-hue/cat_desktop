@@ -22,6 +22,7 @@ public sealed partial class Pet
     DateTimeOffset Tomorrow => new DateTimeOffset(DateTime.Today.AddDays(1)).ToUniversalTime();
     void LoadTools()
     {
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("MiliDesk/1.5");
         plan = db.LoadPlan(); forecast = new(http, clock); weather = db.Get<Weather>("weather_cache");
         LoadChat();
     }
@@ -69,8 +70,8 @@ public sealed partial class Pet
     void UpdateClock()
     {
         int sec = plan.Left(clock.UtcNow);
-        countdown.Text = plan.Current is { } c ? $"{c.Phase}    {sec / 60:D2} : {sec % 60:D2}   {(c.Finished ? "完成" : c.End == null ? "已暂停" : "")}" : "专注 25 分钟";
-        pending.Text = $"待提醒 {plan.Queue.Pending.Count}   ·   已完成 {plan.Rounds} 轮\n{plan.Last}";
+        countdown.Text = plan.Current is { } c ? $"{Tr(c.Phase)}    {sec / 60:D2} : {sec % 60:D2}   {Tr(c.Finished ? "完成" : c.End == null ? "已暂停" : "")}" : english ? "Focus 25 min" : "专注 25 分钟";
+        pending.Text = english ? $"{plan.Queue.Pending.Count} pending  ·  {plan.Rounds} completed\n{plan.Last}" : $"待提醒 {plan.Queue.Pending.Count}   ·   已完成 {plan.Rounds} 轮\n{plan.Last}";
     }
     void Begin(Guid? id = null, bool rest = false)
     {
@@ -91,7 +92,7 @@ public sealed partial class Pet
         else
         {
             Btn(buttons, "开始专注", () => Begin(), true);
-            Btn(buttons, $"休息 {plan.Break} 分钟", () => Begin(rest: true));
+            Btn(buttons, english ? $"Break {plan.Break} min" : $"休息 {plan.Break} 分钟", () => Begin(rest: true));
             if (plan.Current != null) Btn(buttons, "结束", () => { plan.Current = null; Changed(); });
         }
     }
@@ -189,8 +190,8 @@ public sealed partial class Pet
     }
     void UpdateWeather()
     {
-        if (panel != null) sky.Text = prefs.City == null ? "尚未选择城市" : weather?.City == prefs.City && weather.Date == Forecast.LocalDay(weather.City, clock.UtcNow) ?
-            weather.Summary + (clock.UtcNow - weather.Updated >= TimeSpan.FromHours(3) ? " · 同日缓存" : "") : "暂无今日数据";
+        if (panel != null) sky.Text = prefs.City == null ? Tr("尚未选择城市") : weather?.City == prefs.City && weather.Date == Forecast.LocalDay(weather.City, clock.UtcNow) ?
+            weather.Summary + (clock.UtcNow - weather.Updated >= TimeSpan.FromHours(3) ? " · 同日缓存" : "") : Tr("暂无今日数据");
     }
     async Task Refresh()
     {
