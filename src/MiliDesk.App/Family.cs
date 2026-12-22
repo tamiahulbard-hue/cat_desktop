@@ -17,7 +17,7 @@ public sealed partial class Pet
         public Motion State = start;
         public Image Art = new() { RenderTransformOrigin = new(.5, .5) };
         public Window Window = null!;
-        public double NextMeeting, NextAim;
+        public double NextAim;
         public int X = int.MinValue, Y, Scale;
         public int Frame = -1;
         public string Pose = "";
@@ -26,7 +26,7 @@ public sealed partial class Pet
     bool switching;
     readonly List<Buddy> buddies = [];
     string SkinPath(int id) => Path.Combine(folder, id == 0 ? "active.milipack" : $"companion-{id}.milipack");
-    string? Species(int id) => id == 0 ? null : id == 1 ? RabbitPath : Path.Combine(Assets, "workshop", $"friend{id}.milipack");
+    string? Species(int id) => prefs.Family.Kind(id) switch { 0 => null, 1 => RabbitPath, var kind => Path.Combine(Assets, "workshop", $"friend{kind}.milipack") };
     Skin? Look(int id)
     {
         string? path = File.Exists(SkinPath(id)) ? SkinPath(id) : Species(id);
@@ -48,7 +48,7 @@ public sealed partial class Pet
         }
         finally { switching = false; }
     }
-    void ClearBuddies() { foreach (var b in buddies) b.Window.Close(); buddies.Clear(); }
+    void ClearBuddies() { EndMeet(); foreach (var b in buddies) b.Window.Close(); buddies.Clear(); }
     void RebuildBuddies()
     {
         ClearBuddies();
@@ -62,7 +62,7 @@ public sealed partial class Pet
             var x = motion.X + (buddies.Count == 0 ? -1 : 1) * size * 48;
             if (x > work.R - size * 24) x = motion.X - size * 96;
             if (x < work.L + size * 24) x = motion.X + size * 48 * (1 + buddies.Count);
-            var b = new Buddy(id, outfit, new(x, work.B)) { NextMeeting = clock.Seconds + 4 + buddies.Count * 8 };
+            var b = new Buddy(id, outfit, new(x, work.B));
             b.Window = Float(b.Art, pass);
             b.Window.MouseLeftButtonUp += (_, _) => { state.Stroke(clock.UtcNow); b.Touch = "pet"; Save(); };
             b.Window.MouseRightButtonUp += (_, _) => FamilyMenu();
@@ -94,6 +94,7 @@ public sealed partial class Pet
     }
     void StepBuddies(double elapsed)
     {
+        TryMeet();
         foreach (var b in buddies)
         {
             var w = b.Window;
@@ -101,23 +102,6 @@ public sealed partial class Pet
             var pet = prefs.Family.Others[b.Id].Pet;
             if (clock.UtcNow - pet.Last > TimeSpan.FromSeconds(15)) pet.Advance(clock.UtcNow, prefs, clock.Zone);
             var m = b.State;
-            var now = clock.Seconds;
-            if (auto && !paused && !drag && !focus && !wand && !night && !m.Interacting && !motion.Interacting && touch == null &&
-                m.Anchor == null && motion.Anchor == null && m.Y == motion.Y && now >= b.NextMeeting)
-            {
-                var distance = Math.Abs(motion.X - m.X);
-                if (distance < 48 * scale && distance > 24 * scale)
-                {
-                    (touch, b.Touch) = prefs.Family.Meet(b.Id, prop != null, desktop.Idle >= 90);
-                    m.Left = motion.X < m.X; motion.Left = !m.Left; b.NextMeeting = now + 40;
-                }
-                else if (!m.Moving)
-                {
-                    m.Interrupt(); m.Target = motion.X + (motion.X > m.X ? -38 : 38) * scale;
-                    m.Left = m.Target < m.X; m.Walking = true; m.Following = m.Wrap = false; m.Cool = 6;
-                    b.NextMeeting = now + 2;
-                }
-            }
             int steps = Math.Clamp((int)Math.Round(elapsed / PetEngine.Dt), 1, 5);
             for (int j = 0; j < steps; j++)
             {
@@ -153,11 +137,11 @@ public sealed partial class Pet
         {
             p.Children.Clear();
             Label(p, english ? "Up to three on screen · switch to dress, feed or chat" : "最多三只同屏 · 切换主宠后可换装、喂食和聊天", true);
-            for (int i = 0; i < 6; i++)
+            foreach (int i in Enumerable.Range(0, Family.Names.Length).Concat(f.Members().Where(n => n >= 100)))
             {
                 int id = i; var row = Row(p);
-                var name = english ? Family.English[i] : Family.Names[i];
-                if (i == f.Active) { Label(row, $"★ {prefs.Name}   {cat.Birthday:MM-dd}   Lv.{cat.Journal.Level}", true); continue; }
+                var name = english ? Family.English[f.Kind(i)] : Family.Names[f.Kind(i)];
+                if (i == f.Active) { Label(row, $"★ {prefs.Name} #{id}   {cat.Birthday:MM-dd}   Lv.{cat.Journal.Level}", true); continue; }
                 if (!f.Others.TryGetValue(i, out var guest))
                 {
                     var input = Field(row, name); input.MaxLength = 12;
@@ -165,12 +149,22 @@ public sealed partial class Pet
                 }
                 else
                 {
-                    Label(row, $"{guest.Name}   {guest.Pet.Birthday:MM-dd}  ♥ {f.Bond(id)}");
+                    Label(row, $"{guest.Name} #{id}   {guest.Pet.Birthday:MM-dd}  ♥ {f.Bond(id)}");
                     Btn(row, english ? "Select" : "设为主宠", () => { dialog.Close(); SwitchTo(id); }, true);
                     var outside = f.Outside.Contains(id);
                     Btn(row, outside ? (english ? "Rest" : "回家休息") : (english ? "Invite" : "一起出门"), () => { if (f.Invite(id)) { Save(); RebuildBuddies(); Render(); } }).IsEnabled = outside || f.Outside.Count < 2;
                 }
             }
+            var another = Row(p);
+            var type = Add(another, new ComboBox { ItemsSource = english ? Family.English : Family.Names, SelectedIndex = 0 });
+            var nameBox = Field(another, "", english ? "Name" : "名字"); nameBox.MaxLength = 12;
+            Btn(another, english ? "Adopt another" : "再领养一只", () =>
+            {
+                if (f.AdoptAnother(type.SelectedIndex, nameBox.Text, DateOnly.FromDateTime(DateTime.Today), plan.Rounds) == null)
+                { Say(english ? "Enter a name" : "请填写名字"); return; }
+                Save(); Render();
+            });
+            Btn(p, english ? "Relationships" : "关系与共同经历", Relationships);
         }
         Render(); dialog.ShowDialog();
     }

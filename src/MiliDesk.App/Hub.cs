@@ -39,6 +39,7 @@ public sealed partial class Pet
         }
         var row = Row(pets);
         Btn(row, english ? "Family" : "领养与同屏", FamilyMenu, true);
+        Btn(row, english ? "Relationships" : "关系与共同经历", Relationships);
         Btn(row, english ? "Certificate" : "领养证", Certificate);
         Btn(row, english ? "Toys" : "玩具与禁入区", Playground);
         Label(gallery, english ? "Make your own pet" : "创意工坊", true).FontSize = 20;
@@ -60,7 +61,7 @@ public sealed partial class Pet
         var w = Sheet(english ? "Adoption" : "领养证", p, 365); w.Owner = panel;
         p.Background = Brush("#FFE4BA");
         var title = Label(p, "M I L I D E S K    /    " + (english ? "ADOPTION" : "领养证书"), true); title.HorizontalAlignment = HorizontalAlignment.Center;
-        var icon = Add(p, new Image { Source = Sprite("portrait" + prefs.Family.Active), Height = 148 });
+        var icon = Add(p, new Image { Source = Sprite("portrait" + prefs.Family.Kind(prefs.Family.Active)), Height = 148 });
         RenderOptions.SetBitmapScalingMode(icon, BitmapScalingMode.NearestNeighbor);
         var who = Label(p, prefs.Name, true); who.HorizontalAlignment = HorizontalAlignment.Center; who.FontSize = 26;
         Label(p, $"♥   {cat.Birthday:yyyy.MM.dd}    ·    {(english ? "Together from this day" : "从这一天起，一起长大")}").HorizontalAlignment = HorizontalAlignment.Center;

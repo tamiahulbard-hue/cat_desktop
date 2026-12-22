@@ -106,7 +106,7 @@ public sealed partial class Pet
                     (raw, next) = await Task.Run(() => { var data = ReadBytes(file); return (data, ReadPack(data)); });
                 }
                 if (ticket != epoch) return;
-                if (file == null && prefs.Family.Active != 0)
+                if (file == null && prefs.Family.Kind(prefs.Family.Active) != 0)
                 {
                     var original = Species(prefs.Family.Active)!;
                     next = await Task.Run(() => ReadPack(ReadBytes(original)));

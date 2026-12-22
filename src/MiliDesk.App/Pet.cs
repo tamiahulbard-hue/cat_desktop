@@ -120,6 +120,8 @@ public sealed partial class Pet : Window
                 pet.RebuildBuddies(); pet.StepBuddies(.02);
                 bool both = pet.buddies.Count == 2 && pet.buddies.All(b => b.Art.Source != null || pet.desktop.Full);
                 pet.SwitchTo(2); pet.SwitchTo(0);
+                int adopted = f.AdoptAnother(0, "Twin", DateOnly.FromDateTime(DateTime.Today), 1)!.Value;
+                pet.SwitchTo(adopted); pet.Certificate(); pet.Relationships(); pet.SwitchTo(0);
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" family={both && f.Active == 0}");
                 pet.Open(4); pet.Open(5); pet.Open(6); pet.Open(3);
                 foreach (int id in Enumerable.Range(0, 6)) { pet.cat.Home.Room = id; pet.cat.Home.Place(7, 100, 75); pet.UpdateHome(); pet.RefreshLayout(); }

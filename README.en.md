@@ -19,3 +19,7 @@ The dashboard shows current intentions and needs. Sleep, play, a focus timer and
 ### v2.2.0
 
 Enable desktop seasons in Settings. Pick a simulated scene or use the clock and a fresh weather cache. Effects can be cleared for ten minutes and require no additional network access.
+
+### v2.3.0
+
+Adopt a second pet of the same kind under Pets → Family. IDs keep appearance, memories and progress separate. Relationships shows recent encounters for every pair.

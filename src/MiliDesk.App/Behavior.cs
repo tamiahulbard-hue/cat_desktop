@@ -178,7 +178,7 @@ public sealed partial class Pet
         {
             var prior = motion.Pose;
             var goal = NextAim(cat, motion, true, touch, ref nextAim);
-            motion = engine.Step(motion, new(drag, x, y, touch, night, focus, paused, size, auto && !inside, climb, cat, wand && !inside, speed, DateTime.Now.Hour, carrying || cat.Life.Current?.Aim == Aim.Rest ? null : prop, weather?.Rain >= 60, prefs.KeepClear, goal), desktop);
+            motion = engine.Step(motion, new(drag, x, y, touch, night, focus, paused, size, auto && !inside, climb, cat, wand && !inside, speed, DateTime.Now.Hour, carrying || clock.Seconds < meetEnd || cat.Life.Current?.Aim == Aim.Rest ? null : prop, weather?.Rain >= 60, prefs.KeepClear, goal), desktop);
             if (prior == "vault" && motion.Pose == "idle") cat.Journal.Record("climb", clock.UtcNow.ToLocalTime());
             if (prior != motion.Pose && motion.Pose == "chase" && wand) RecordPlay();
             if (motion.Sound == "toy") { if (prop != null) cat.PlayWith(prop.Kind); RecordPlay(); if (prop?.Kind == ToyKind.Treat) { Feed(); RemoveProp(); } }
