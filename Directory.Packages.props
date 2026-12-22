@@ -1,6 +1,7 @@
-﻿<Project>
+<Project>
 <PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup>
 <ItemGroup>
+<PackageVersion Include="System.Speech" Version="10.0.8"/>
 <PackageVersion Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3"/>
 <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.8"/>
 <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.8"/>

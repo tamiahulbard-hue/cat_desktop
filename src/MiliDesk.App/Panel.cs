@@ -54,7 +54,7 @@ public sealed partial class Pet
     }
     void CloseData()
     {
-        StopTools();
+        StopVoice(); StopTools();
         bubble?.Close(); panel?.Close();
         foreach (var s in sounds.Values) s.Dispose();
         if (!erase) { Settle(); Save(); }
@@ -80,6 +80,7 @@ public sealed partial class Pet
     }
     void Pulse(double now)
     {
+        if (desktop.Locked || desktop.Full || hidden || consent.Holding && now >= microphoneUntil) StopVoice();
         if (desktop.Locked || desktop.Full || hidden) bubble?.Hide();
         if (now - second < 1) return;
         second = now;
@@ -241,7 +242,7 @@ public sealed partial class Pet
             bool closing = false;
             panel.Closing += (_, e) =>
             {
-                if (closing || exiting || switching || prefs.Still) return;
+                StopVoice(); if (closing || exiting || switching || prefs.Still) return;
                 e.Cancel = true; closing = true;
                 var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(140));
                 fade.Completed += (_, _) => panel?.Close();

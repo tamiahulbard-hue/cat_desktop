@@ -14,6 +14,8 @@ public sealed partial class Pet
         var trips = prefs.Trips;
         if (trips.Arrive(now, completed) is { } card)
         {
+            if (card.Trip.Members.Length > 1) foreach (var id in card.Trip.Members)
+                (id == prefs.Family.Active ? cat : prefs.Family.Others[id].Pet).Journal.Mark("第一次结伴探险", DateOnly.FromDateTime(now.ToLocalTime().Date));
             Save(); RebuildBuddies(); refreshTrip?.Invoke();
             if (!Silent && !focus && !paused) { if (card.Trip.Members.Contains(prefs.Family.Active)) touch = "gift"; Say(english ? "Postcard in Expeditions!" : "收到一张旅行明信片！"); }
         }

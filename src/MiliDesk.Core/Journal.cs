@@ -76,6 +76,7 @@ public class Journal
             case "play": if ((local - LastPlay).TotalSeconds >= 60) { p.Play++; Xp += 2; LastPlay = local; } break;
             case "focus":
                 p.Minutes += value; FocusMinutes += value; Xp += 5;
+                if (FocusMinutes >= 60000) Mark("专注一千小时", day);
                 if (FocusMinutes >= 6000) Mark("专注百小时", day); break;
         }
     }

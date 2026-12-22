@@ -157,7 +157,7 @@ public sealed partial class Pet : Window
                 pet.TravelMenu(); pet.Arcade(); pet.Forest();
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" grove={pet.prefs.Forest.Trees.Count == 1}");
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" travel={pet.prefs.Trips.Cards.Count == 1 && pet.prefs.Trips.Current == null}");
-                pet.Designer();
+                pet.Letter(); pet.Notebook(); pet.Designer();
                 var sample = ReferencePhoto(Path.Combine(Assets, "studio", "fxSun0.png"));
                 var design = pet.MakeCoat(new Coat(true), "Cocoa");
                 File.WriteAllBytes(Path.Combine(AppContext.BaseDirectory, "sample-dog.png"), PoseCell(new Coat(true), "walk", 2).Png());

@@ -42,6 +42,21 @@ public sealed class ChatTests : IDisposable
         await db.SaveMemories([], vault); Assert.Null(Memory.Due(db.Memories(vault), day, true));
     }
     [Fact]
+    public async Task LetterHasNoPrivateNotes()
+    {
+        prefs.Work.Note = "DO_NOT_SEND";
+        using var client = new HttpClient(new Handler(async (req, token) =>
+        {
+            string raw = await req.Content!.ReadAsStringAsync(token);
+            Assert.DoesNotContain("DO_NOT_SEND", raw);
+            Assert.DoesNotContain("audio", raw);
+            Assert.DoesNotContain("image", raw);
+            return await Handler.Ok(Good);
+        }));
+        var api = new Responses(client, vault, db, time);
+        Assert.True((await api.ReplyAsync(query, prefs, default)).Ok);
+    }
+    [Fact]
     public async Task SharedFacts()
     {
         var bodies = new List<string>();

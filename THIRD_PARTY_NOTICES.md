@@ -1,7 +1,7 @@
-﻿# Third-party notices
+# Third-party notices
 
 * .NET 10.0.16 and Windows Desktop runtime, .NET Foundation and Contributors, MIT. See licenses/DOTNET-MIT.txt, licenses/WPF.txt and licenses/DOTNET-NOTICES.txt.
-* Microsoft.Data.Sqlite and System.Security.Cryptography.ProtectedData 10.0.8, © Microsoft Corporation. All rights reserved. MIT terms as in licenses/DOTNET-MIT.txt.
+* Microsoft.Data.Sqlite, System.Speech and System.Security.Cryptography.ProtectedData 10.0.8, © Microsoft Corporation. All rights reserved. MIT terms as in licenses/DOTNET-MIT.txt.
 * SQLitePCLRaw.core, provider.e_sqlite3 and bundle_e_sqlite3 2.1.11, Copyright 2014–2024 SourceGear, LLC, Apache License 2.0, see licenses/Apache-2.0.txt.
 * SQLitePCLRaw.lib.e_sqlite3 3.53.3 contains the [SQLite public domain library](https://sqlite.org/copyright.html).
 * Build and test only — xUnit, VS test runner, Microsoft.NET.Test.Sdk and transitive test dependencies are listed in the project lock files. Pillow is used only to regenerate artwork.

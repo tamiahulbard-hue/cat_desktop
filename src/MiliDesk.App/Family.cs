@@ -105,7 +105,7 @@ public sealed partial class Pet
             int steps = Math.Clamp((int)Math.Round(elapsed / PetEngine.Dt), 1, 5);
             for (int j = 0; j < steps; j++)
             {
-                m = engine.Step(m, new(Touch: b.Touch, Night: night, Focus: focus, Pause: paused, Size: size, Auto: auto, Climb: climb, Needs: pet, Hour: DateTime.Now.Hour, Zone: prefs.KeepClear, Intent: NextAim(pet, m, false, b.Touch, ref b.NextAim)), desktop, Math.Clamp(elapsed / steps, .001, PetEngine.Dt));
+                m = engine.Step(m, new(Touch: b.Touch, Night: night, Focus: focus || prefs.Work.Working, Pause: paused, Size: size, Auto: auto, Climb: climb, Needs: pet, Hour: DateTime.Now.Hour, Zone: prefs.KeepClear, Intent: NextAim(pet, m, false, b.Touch, ref b.NextAim)), desktop, Math.Clamp(elapsed / steps, .001, PetEngine.Dt));
                 if (m.Sound == b.Touch) b.Touch = null;
             }
             b.State = m;

@@ -64,7 +64,7 @@ public sealed partial class Pet
     {
         double now = clock.Seconds;
         var p = prefs.Theatre;
-        bool off = prefs.Trips.Current != null || panel != null || !p.Enabled || prefs.Still || !auto || prefs.Quiet || desktop.Locked || desktop.Full || focus || paused || drag ||
+        bool off = prefs.Work.Working || prefs.Trips.Current != null || panel != null || !p.Enabled || prefs.Still || !auto || prefs.Quiet || desktop.Locked || desktop.Full || focus || paused || drag ||
             inside || hidden || wand || carrying || grab != null || touch != null || onboarding != null || motion.NoSpace || motion.Moving ||
             motion.Interacting || buddies.Any(b => b.Touch != null) || tray.ContextMenuStrip?.Visible == true;
         if (show != null)

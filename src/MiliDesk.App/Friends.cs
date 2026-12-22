@@ -24,7 +24,7 @@ public sealed partial class Pet
     {
         var now = clock.Seconds;
         if (buddies.Count == 0) return;
-        if (prefs.Trips.Current != null || !auto || paused || focus || night || wand || drag || hidden || inside || desktop.Locked || desktop.Full || prefs.Quiet || onboarding != null)
+        if (prefs.Work.Working || prefs.Trips.Current != null || !auto || paused || focus || night || wand || drag || hidden || inside || desktop.Locked || desktop.Full || prefs.Quiet || onboarding != null)
         { if (gathering.Participants != null) EndMeet(); return; }
         if (now < nextMeeting) return;
         nextMeeting = now + 1;

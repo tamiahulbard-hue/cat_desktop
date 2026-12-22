@@ -130,7 +130,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Data.Sqlite": "[10.0.8, )",
-          "MiliDesk.Core": "[1.0.0-preview.1, )",
+          "MiliDesk.Core": "[2.8.0, )",
           "SQLitePCLRaw.lib.e_sqlite3": "[3.53.3, )"
         }
       },

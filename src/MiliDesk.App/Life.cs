@@ -9,7 +9,7 @@ public sealed partial class Pet
     Intention? NextAim(Care pet, Motion state, bool main, string? direct, ref double next)
     {
         var brain = pet.Life;
-        bool frozen = desktop.Locked || desktop.Full || hidden || inside || !auto || paused || onboarding != null ||
+        bool frozen = prefs.Work.Working || desktop.Locked || desktop.Full || hidden || inside || !auto || paused || onboarding != null ||
             state.NoSpace || drag || wand || direct != null || state.Interacting || state.Side != 0;
         if (frozen) { brain.Cancel(); next = 0; return null; }
         double now = clock.Seconds;

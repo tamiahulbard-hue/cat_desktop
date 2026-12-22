@@ -39,14 +39,15 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Data.Sqlite": "[10.0.8, )",
-          "MiliDesk.Core": "[1.0.0-preview.1, )",
+          "MiliDesk.Core": "[2.8.0, )",
           "SQLitePCLRaw.lib.e_sqlite3": "[3.53.3, )"
         }
       },
       "milidesk.windows": {
         "type": "Project",
         "dependencies": {
-          "MiliDesk.Core": "[1.0.0-preview.1, )"
+          "MiliDesk.Core": "[2.8.0, )",
+          "System.Speech": "[10.0.8, )"
         }
       },
       "Microsoft.Data.Sqlite": {
@@ -65,6 +66,12 @@
         "requested": "[3.53.3, )",
         "resolved": "3.53.3",
         "contentHash": "ZXiSbBkrlw2Of/dBqny/qtQol7dlThrUD8zH/jkQicCFm2yn2BbhKsQW0+YHAzhANWz4ZJCz7gvo88BwluVhkA=="
+      },
+      "System.Speech": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.8, )",
+        "resolved": "10.0.8",
+        "contentHash": "uxrdoUKw+S1eBo0foyv3pQ13NKV4LhsgaD5FV1zya1JHoi+QveWXt6I5nrLhA4GeheRr+cjLfDy0hx7UXUyHnw=="
       }
     },
     "net10.0-windows7.0/win-x64": {
@@ -73,6 +80,12 @@
         "requested": "[3.53.3, )",
         "resolved": "3.53.3",
         "contentHash": "ZXiSbBkrlw2Of/dBqny/qtQol7dlThrUD8zH/jkQicCFm2yn2BbhKsQW0+YHAzhANWz4ZJCz7gvo88BwluVhkA=="
+      },
+      "System.Speech": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.8, )",
+        "resolved": "10.0.8",
+        "contentHash": "uxrdoUKw+S1eBo0foyv3pQ13NKV4LhsgaD5FV1zya1JHoi+QveWXt6I5nrLhA4GeheRr+cjLfDy0hx7UXUyHnw=="
       }
     }
   }

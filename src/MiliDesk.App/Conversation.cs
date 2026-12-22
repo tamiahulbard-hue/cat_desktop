@@ -39,11 +39,11 @@ public sealed partial class Pet
     }
     void PanelClosed()
     {
-        draft = message.Text; CancelChat(); cityEpoch++;
+        StopVoice(); consent.Allow(false); draft = message.Text; CancelChat(); cityEpoch++;
     }
     void Forget()
     {
-        CancelChat(); recent.Clear();
+        StopVoice(); CancelChat(); recent.Clear();
         foreach (var key in plan.Queue.Pending.Keys.Where(k => k.StartsWith("talk")).ToArray()) plan.Queue.Pending.Remove(key);
         bubble?.Hide(); greeting = Hello();
         if (panel != null) RenderChat();
@@ -53,7 +53,7 @@ public sealed partial class Pet
         var now = clock.UtcNow.ToLocalTime();
         var a = prefs.Activity;
         if (sending != null || plan.Queue.Pending.Count > 0 || plan.Queue.Next > now) return;
-        var topic = a.Choose(now, prefs.Talk && !Silent && !focus && desktop.Idle < 90 && panel == null && now - launched >= TimeSpan.FromMinutes(45));
+        var topic = a.Choose(now, prefs.Talk && !prefs.Work.Working && !Silent && !focus && desktop.Idle < 90 && panel == null && now - launched >= TimeSpan.FromMinutes(45));
         if (topic == null) return;
         Save();
         var due = Memory.Due(memories, DateOnly.FromDateTime(now.DateTime), prefs.MemoryOn);
@@ -108,6 +108,7 @@ public sealed partial class Pet
         Btn(row, "发送", async () => await Send(message.Text.Trim()), true);
         Btn(row, "取消", () => { CancelChat(); note.Text = "已取消。"; });
         Btn(row, "清空会话", () => { message.Clear(); draft = ""; Forget(); });
+        VoiceControls();
         var local = Row(chat);
         Btn(local, "摸摸头", Stroke); Btn(local, "喂食", Feed);
         Btn(local, "今天先别说话", () => { prefs.Activity.Skip = DateOnly.FromDateTime(DateTime.Today); CancelChat(); Save(); Say("好，今天不主动搭话。"); });
@@ -145,7 +146,7 @@ public sealed partial class Pet
         if (unreadable) { Label(memoryList, "无法解密旧记忆，已停止读写。可在原账户恢复或确认清空。"); return; }
         foreach (var m in memories)
         {
-            Label(memoryList, Tr(m.Kind) + "  ·  " + m.Text);
+            Label(memoryList, Tr(m.Kind) + $"  ·  {m.Created.ToLocalTime():d}  ·  " + m.Text);
             if (m.CheckOn is { } check) Label(memoryList, (english ? "Check in " : "回访 ") + check.ToString("yyyy-MM-dd"));
             var r = Row(memoryList);
             Check(r, "允许云端", m.Cloud, v => { memories[memories.IndexOf(m)] = m with { Cloud = v, Modified = clock.UtcNow }; PersistMemories(); });
@@ -161,7 +162,7 @@ public sealed partial class Pet
         if (unreadable) return;
         var body = new StackPanel { Margin = new(16) };
         var dialog = new Window { Title = english ? "Confirm memory" : "确认长期记忆", Width = 360, Height = 440, Owner = panel, WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, Background = Paper };
-        var kind = Add(body, new ComboBox { ItemsSource = new[] { "称呼", "喜好", "学习目标", "作息" }.Select(k => new { Key = k, Title = Tr(k) }), DisplayMemberPath = "Title", SelectedValuePath = "Key", SelectedValue = old?.Kind ?? "喜好" });
+        var kind = Add(body, new ComboBox { ItemsSource = new[] { "称呼", "喜好", "学习目标", "作息", "纪念日" }.Select(k => new { Key = k, Title = Tr(k) }), DisplayMemberPath = "Title", SelectedValuePath = "Key", SelectedValue = old?.Kind ?? "喜好" });
         var field = Field(body, text); field.TextWrapping = TextWrapping.Wrap; field.MaxHeight = 84;
         var cloud = Check(body, "允许用于云端对话", old?.Cloud ?? false, _ => { });
         Label(body, english ? "Local check-in · clear date to cancel" : "本地回访日期 · 留空取消，不自动发送事件");

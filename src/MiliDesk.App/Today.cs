@@ -51,6 +51,7 @@ public sealed partial class Pet
         bool active = plan.Current is { Finished: false };
         int waiting = plan.Queue.Pending.Count;
         bool due = plan.Alerts.Any(a => a.Next <= now);
+        prefs.Work.CheckTimer(plan, now, Tomorrow); if (panel != null) UpdateGoal();
         var n = plan.Tick(now, Silent, Tomorrow);
         if (plan.Rounds > before)
         {
@@ -148,6 +149,7 @@ public sealed partial class Pet
     }
     void BuildToday()
     {
+        TodayTools();
         Btn(today, english ? "Focus forest" : "专注森林", Forest, true);
         countdown = Label(today, "", true); buttons = Row(today); pending = Label(today, ""); RenderClock();
         Editor(today); Check(today, "只看今天、逾期与无期限", filtering, v => { filtering = v; RenderTasks(); });

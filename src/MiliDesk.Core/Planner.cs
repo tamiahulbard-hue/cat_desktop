@@ -1,6 +1,6 @@
 namespace MiliDesk.Core;
 
-public record Todo(Guid Id, string Title, DateTimeOffset? Due, DateTimeOffset? Done = null);
+public record Todo(Guid Id, string Title, DateTimeOffset? Due, DateTimeOffset? Done = null, bool Private = false);
 public record Session(string Phase, int Remaining, DateTimeOffset? End, Guid? TaskId, bool Finished = false)
 {
     public Guid Id { get; init; } = Guid.NewGuid();
@@ -87,7 +87,7 @@ public sealed class Planner
         foreach (var t in Todos)
         {
             string key = "due" + t.Id;
-            if (t.Done == null && t.Due <= now) Queue.Push(new(key, 2, t.Title + " 到期了", tomorrow));
+            if (t.Done == null && t.Due <= now) Queue.Push(new(key, 2, t.Private ? "有一条日程到期了" : t.Title + " 到期了", tomorrow));
             else Queue.Pending.Remove(key);
         }
         var notice = Queue.Pop(now, quiet, Focused);

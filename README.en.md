@@ -39,3 +39,7 @@ Play Fishing, Catch, Jump and Hide and Seek under Room → Games. Each round las
 ### v2.7.0
 
 Use Create → Make a companion to customize a cat or dog. Sample colors from a local image or work by hand. Export, apply the look, or adopt a new pet. The source photo stays out of the pack.
+
+### v2.8.0
+
+The chat tab adds monthly and yearly letters, local speech output and opt-in hold-to-talk. Dictation fills a draft only. Today adds notes, reminders, a countdown and work mode.

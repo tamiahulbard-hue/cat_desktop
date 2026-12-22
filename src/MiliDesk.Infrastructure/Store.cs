@@ -23,8 +23,8 @@ public sealed partial class Store : IPetStore, IDisposable
             db.Open();
             using var cmd = db.CreateCommand(); cmd.CommandText = "PRAGMA user_version";
             var version = (long)cmd.ExecuteScalar()!;
-            if (version > 7) throw new InvalidDataException("存档版本过新");
-            if (version < 7)
+            if (version > 8) throw new InvalidDataException("存档版本过新");
+            if (version < 8)
             {
                 if (existing)
                 {
@@ -38,7 +38,7 @@ public sealed partial class Store : IPetStore, IDisposable
                     cmd.CommandText = $"CREATE TABLE {name}(id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)))";
                     cmd.ExecuteNonQuery();
                 }
-                cmd.CommandText = "PRAGMA user_version=7"; cmd.ExecuteNonQuery(); tx.Commit();
+                cmd.CommandText = "PRAGMA user_version=8"; cmd.ExecuteNonQuery(); tx.Commit();
             }
         }
         catch { db.Dispose(); throw; }
@@ -91,7 +91,7 @@ public sealed partial class Store : IPetStore, IDisposable
     {
         var p = Get<Preferences>("preferences") ?? new();
         var c = Get<Care>("pet_state") ?? new();
-        if (p.Forest?.Trees == null || p.Trips == null || p.Theatre?.Album == null || p.Landscape?.Calendar == null || string.IsNullOrWhiteSpace(p.Name) || p.Family is not { Others: not null, Outside: not null, Bonds: not null } f ||
+        if (p.Work == null || p.Forest?.Trees == null || p.Trips == null || p.Theatre?.Album == null || p.Landscape?.Calendar == null || string.IsNullOrWhiteSpace(p.Name) || p.Family is not { Others: not null, Outside: not null, Bonds: not null } f ||
             f.Others.ContainsKey(f.Active) || f.Outside.Count > 2 || f.Outside.Any(id => !f.Others.ContainsKey(id)) ||
             f.Others.Values.Any(r => r == null || r.Pet == null))
             throw new InvalidDataException("伙伴存档不完整");
