@@ -20,6 +20,7 @@ public sealed partial class Pet
         var todayDate = DateOnly.FromDateTime(DateTime.Today);
         Label(dashboard, english ? $"A day with {prefs.Name}" : $"和{prefs.Name}在一起", true).FontSize = 22;
         var daily = Label(dashboard, "");
+        dailyIntent = Label(dashboard, ""); ShowAim();
         var actionsRow = Row(dashboard);
         Btn(actionsRow, "摸摸头", Stroke, true); Btn(actionsRow, "喂食", Feed);
         Btn(actionsRow, english ? "Focus timer" : "专注计时", () => Open(1));

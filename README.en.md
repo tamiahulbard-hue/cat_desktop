@@ -11,3 +11,7 @@ Run scripts/build.ps1, scripts/test.ps1 and scripts/publish.ps1 in order. Extrac
 ### v2.0.1
 
 Setup follows the project version. Read-only and damaged profiles are protected. Use --measure --pets=3 --seconds=7260 --cycles=50 in a separate writable copy to capture a temporary session.
+
+### v2.1.0
+
+The dashboard shows current intentions and needs. Sleep, play, a focus timer and your pet's habits guide autonomous behavior. Settings can clear learned preferences.

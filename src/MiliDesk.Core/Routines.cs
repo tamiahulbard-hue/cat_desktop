@@ -39,6 +39,7 @@ public sealed class Habits
     public bool Enabled { get; set; } = true;
     public int[] Play { get; set; } = new int[24];
     public int[] Focus { get; set; } = new int[24];
+    public int[] Toys { get; set; } = new int[6];
     public int Pats { get; set; }
     public int Drops { get; set; }
     public double Spot { get; set; }

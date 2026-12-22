@@ -56,6 +56,7 @@ public sealed partial class Care
     {
         if ((now - StrokeTime).TotalSeconds < 30) return;
         if (Habits.Enabled) Habits.Pats = Math.Min(100, Habits.Pats + 1);
+        Loneliness -= 15; Excitement += 6;
         Journal.Record("pet", now.ToLocalTime());
         Bond = Math.Min(100, Bond + 1); Boredom = 0; StrokeTime = now; Mood = Math.Min(100, Mood + 3);
     }

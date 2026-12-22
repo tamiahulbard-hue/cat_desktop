@@ -17,7 +17,7 @@ public struct Motion(double x, double y)
     public string? Sound;
     public bool Moving => JumpTime > 0 || SlideSpeed > 0 || Walking || Pose is "lift" or "fall" or "land" or "climb" or "vault";
 }
-public record Input(bool Drag = false, double X = 0, double Y = 0, string? Touch = null, bool Night = false, bool Focus = false, bool Pause = false, int Size = 3, bool Auto = true, bool Climb = true, Care? Needs = null, bool Wand = false, double PointerSpeed = 0, int Hour = -1, Plaything? Toy = null, bool Rain = false, RectI? Zone = null);
+public record Input(bool Drag = false, double X = 0, double Y = 0, string? Touch = null, bool Night = false, bool Focus = false, bool Pause = false, int Size = 3, bool Auto = true, bool Climb = true, Care? Needs = null, bool Wand = false, double PointerSpeed = 0, int Hour = -1, Plaything? Toy = null, bool Rain = false, RectI? Zone = null, Intention? Intent = null);
 public static class Schedule
 {
     public static bool Asleep(TimeOnly time, TimeOnly start, TimeOnly end) => start != end && time.IsBetween(start, end);
@@ -151,6 +151,21 @@ public sealed class PetEngine(IRandomSource random)
             m.Walking = false; m.Interacting = true; m.Sound = input.Touch; m.Sleeping = false;
             return Pose(input.Touch, input.Touch switch { "eat" => 1.02, "stretch" => .96, _ => .96 });
         }
+        if (input.Intent is { } intent && !m.Interacting && !m.Moving && m.Side == 0 &&
+            !input.Night && !input.Focus && !input.Pause && input.Auto && !input.Wand)
+        {
+            m.Interrupt(); m.Hold = 0; m.Wait = 8;
+            if (Scenes.Steps.ContainsKey(intent.Action)) return BeginScene(intent.Action);
+            if (intent.Aim == Aim.Walk)
+            {
+                if (m.Anchor is { } ledge) { lo = ledge.Area.L + b; hi = ledge.Area.R - b; }
+                double ratio = input.Needs?.Habits is { Enabled: true, Drops: >= 3 } learned ? learned.Spot : random.Next(10, 91) / 100d;
+                m.Target = Math.Clamp(lo + (hi - lo) * ratio, lo, hi);
+                m.Following = m.Wrap = false; m.Left = m.Target < m.X; m.Walking = Math.Abs(m.Target - m.X) > 10 * dpi;
+                return Pose(m.Walking ? "walk" : "look");
+            }
+            return Pose(intent.Action, 1.6);
+        }
         if (m.Scene is { } scene)
         {
             if (m.Hold > 0) return m;
@@ -272,6 +287,9 @@ public sealed class PetEngine(IRandomSource random)
                     m.Target = dest; m.Left = dest < m.X; m.Following = false; m.Walking = true; return Pose("walk");
                 }
             }
+            // The current intention owns idle time. Keep climbing and direct responses available.
+            if (input.Needs?.Life.Current is { } plan)
+                return Pose(plan.Aim switch { Aim.Rest => "nap", Aim.Home => "curl", Aim.Observe => "listen", _ => "idle" }, 1);
             if (input.Rain && random.Next(0, 3) == 0) return Pose("shade", 1.8);
             if (m.Anchor != null && random.Next(0, 4) == 0) return Pose("peek", 1);
             if (input.Needs != null && (d.Idle >= 90 || random.Next(0, 100) < 42))

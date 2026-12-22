@@ -23,8 +23,8 @@ public sealed partial class Store : IPetStore, IDisposable
             db.Open();
             using var cmd = db.CreateCommand(); cmd.CommandText = "PRAGMA user_version";
             var version = (long)cmd.ExecuteScalar()!;
-            if (version > 2) throw new InvalidDataException("存档版本过新");
-            if (version < 2)
+            if (version > 3) throw new InvalidDataException("存档版本过新");
+            if (version < 3)
             {
                 if (existing)
                 {
@@ -38,7 +38,7 @@ public sealed partial class Store : IPetStore, IDisposable
                     cmd.CommandText = $"CREATE TABLE {name}(id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)))";
                     cmd.ExecuteNonQuery();
                 }
-                cmd.CommandText = "PRAGMA user_version=2"; cmd.ExecuteNonQuery(); tx.Commit();
+                cmd.CommandText = "PRAGMA user_version=3"; cmd.ExecuteNonQuery(); tx.Commit();
             }
         }
         catch { db.Dispose(); throw; }
@@ -97,7 +97,7 @@ public sealed partial class Store : IPetStore, IDisposable
             throw new InvalidDataException("伙伴存档不完整");
         foreach (var pet in f.Others.Values.Select(r => r.Pet).Append(c))
         {
-            if (pet.Habits?.Play?.Length != 24 || pet.Habits.Focus?.Length != 24 || pet.Journal?.Pages == null || pet.Home == null)
+            if (pet.Habits?.Play?.Length != 24 || pet.Habits.Focus?.Length != 24 || pet.Habits.Toys?.Length != 6 || pet.Journal?.Pages == null || pet.Home == null)
                 throw new InvalidDataException("成长记录不完整");
         }
         c.Advance(clock.UtcNow, p, clock.Zone);

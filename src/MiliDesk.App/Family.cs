@@ -17,7 +17,7 @@ public sealed partial class Pet
         public Motion State = start;
         public Image Art = new() { RenderTransformOrigin = new(.5, .5) };
         public Window Window = null!;
-        public double NextMeeting;
+        public double NextMeeting, NextAim;
         public int X = int.MinValue, Y, Scale;
         public int Frame = -1;
         public string Pose = "";
@@ -39,7 +39,7 @@ public sealed partial class Pet
         try
         {
             panel?.Close(); Forget(); draft = ""; touch = null; away = false; Settle(); Save();
-            cat = prefs.Family.Switch(id, cat, prefs, plan.Rounds);
+            cat.Life.Cancel(); cat = prefs.Family.Switch(id, cat, prefs, plan.Rounds);
             cat.Advance(clock.UtcNow, prefs, clock.Zone);
             model = new(cat, prefs); skin = null; RestoreSkin(); unreadable = false; memories = [];
             try { memories = db.Memories(vault, prefs.Family.Key); } catch { unreadable = true; }
@@ -97,7 +97,7 @@ public sealed partial class Pet
         foreach (var b in buddies)
         {
             var w = b.Window;
-            if (desktop.Locked || desktop.Full || hidden || inside) { w.Hide(); b.State.Interrupt(); continue; }
+            if (desktop.Locked || desktop.Full || hidden || inside) { w.Hide(); prefs.Family.Others[b.Id].Pet.Life.Cancel(); b.State.Interrupt(); continue; }
             var pet = prefs.Family.Others[b.Id].Pet;
             if (clock.UtcNow - pet.Last > TimeSpan.FromSeconds(15)) pet.Advance(clock.UtcNow, prefs, clock.Zone);
             var m = b.State;
@@ -121,7 +121,7 @@ public sealed partial class Pet
             int steps = Math.Clamp((int)Math.Round(elapsed / PetEngine.Dt), 1, 5);
             for (int j = 0; j < steps; j++)
             {
-                m = engine.Step(m, new(Touch: b.Touch, Night: night, Focus: focus, Pause: paused, Size: size, Auto: auto, Climb: climb, Needs: pet, Hour: DateTime.Now.Hour, Zone: prefs.KeepClear), desktop, Math.Clamp(elapsed / steps, .001, PetEngine.Dt));
+                m = engine.Step(m, new(Touch: b.Touch, Night: night, Focus: focus, Pause: paused, Size: size, Auto: auto, Climb: climb, Needs: pet, Hour: DateTime.Now.Hour, Zone: prefs.KeepClear, Intent: NextAim(pet, m, false, b.Touch, ref b.NextAim)), desktop, Math.Clamp(elapsed / steps, .001, PetEngine.Dt));
                 if (m.Sound == b.Touch) b.Touch = null;
             }
             b.State = m;

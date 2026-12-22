@@ -160,7 +160,7 @@ public sealed partial class Pet
         UpdateProp(elapsed); StepBuddies(elapsed);
         if (desktop.Full || desktop.Locked || hidden)
         {
-            motion.Interrupt(); toy?.Hide(); if (IsMouseCaptured) ReleaseMouseCapture();
+            cat.Life.Cancel(); motion.Interrupt(); toy?.Hide(); if (IsMouseCaptured) ReleaseMouseCapture();
             if (IsVisible) Hide(); return;
         }
         if (!IsVisible && !inside && !motion.NoSpace) { Show(); left = int.MinValue; Topmost = false; Topmost = true; }
@@ -176,10 +176,11 @@ public sealed partial class Pet
         while (accum >= PetEngine.Dt)
         {
             var prior = motion.Pose;
-            motion = engine.Step(motion, new(drag, x, y, touch, night, focus, paused, size, auto && !inside, climb, cat, wand && !inside, speed, DateTime.Now.Hour, carrying ? null : prop, weather?.Rain >= 60, prefs.KeepClear), desktop);
+            var goal = NextAim(cat, motion, true, touch, ref nextAim);
+            motion = engine.Step(motion, new(drag, x, y, touch, night, focus, paused, size, auto && !inside, climb, cat, wand && !inside, speed, DateTime.Now.Hour, carrying || cat.Life.Current?.Aim == Aim.Rest ? null : prop, weather?.Rain >= 60, prefs.KeepClear, goal), desktop);
             if (prior == "vault" && motion.Pose == "idle") cat.Journal.Record("climb", clock.UtcNow.ToLocalTime());
             if (prior != motion.Pose && motion.Pose == "chase" && wand) RecordPlay();
-            if (motion.Sound == "toy") { RecordPlay(); if (prop?.Kind == ToyKind.Treat) { Feed(); RemoveProp(); } }
+            if (motion.Sound == "toy") { if (prop != null) cat.PlayWith(prop.Kind); RecordPlay(); if (prop?.Kind == ToyKind.Treat) { Feed(); RemoveProp(); } }
             if (motion.Sound != null) { Play(motion.Sound); if (motion.Sound == touch) touch = null; }
             accum -= PetEngine.Dt;
         }
@@ -195,7 +196,7 @@ public sealed partial class Pet
                 Math.Clamp(cat.Y, Math.Min(restored.Work.B, restored.Work.T + 44 * k), restored.Work.B)), desktop, size, prefs.KeepClear);
             Draw();
         }
-        last = settled = clock.Seconds; RebuildBuddies();
+        last = settled = clock.Seconds; nextAim = last + 2.5; RebuildBuddies();
         if (prefs.First)
         {
             if (!prefs.Still)
