@@ -18,6 +18,7 @@ public sealed partial class Pet
         public Image Art = new() { RenderTransformOrigin = new(.5, .5) };
         public Window Window = null!;
         public double NextMeeting;
+        public int X = int.MinValue, Y, Scale;
         public int Frame = -1;
         public string Pose = "";
         public string? Touch;
@@ -125,9 +126,13 @@ public sealed partial class Pet
             }
             b.State = m;
             if (m.NoSpace) { w.Hide(); continue; }
-            if (!w.IsVisible) { w.Show(); Native.Pass(new WindowInteropHelper(w).Handle, pass); }
+            if (!w.IsVisible) { b.X = int.MinValue; w.Show(); Native.Pass(new WindowInteropHelper(w).Handle, pass); }
             int k = PetEngine.Pixels(desktop.Nearest(m.X, m.Y), size);
-            Native.Place(new WindowInteropHelper(w).Handle, (int)m.X - 24 * k, (int)m.Y - 44 * k, 48 * k);
+            if (b.X != (int)m.X || b.Y != (int)m.Y || b.Scale != k)
+            {
+                b.X = (int)m.X; b.Y = (int)m.Y; b.Scale = k;
+                Native.Place(new WindowInteropHelper(w).Handle, b.X - 24 * k, b.Y - 44 * k, 48 * k);
+            }
             var clips = b.Look?.Data.Poses.Count > 0 ? b.Look.Data.Poses : actions;
             var a = clips.GetValueOrDefault(m.Pose) ?? clips["idle"];
             int index = a.Frame(m.Age * 1000);

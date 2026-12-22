@@ -7,3 +7,7 @@ Quit older versions from the tray before upgrading and back up the full data fol
 Windows 11 x64, .NET 10 WPF, Simplified Chinese UI with English controls. Select English under 设置 and reopen the panel. Some messages and diary entries remain in Chinese. Use Workshop to switch pets, preview animations, import a local .milipack or manually check GitHub releases. See [the gallery](docs/WORKSHOP.md). This local preview includes an original animated cat, reminders, a focus timer, editable tasks and optional city forecasts. Cloud chat requires a provider-specific API key and is billed separately. Local Ollama is also supported. No credentials are required to build or test.
 
 Run scripts/build.ps1, scripts/test.ps1 and scripts/publish.ps1 in order. Extract the full ZIP and start MiliDesk.exe. Left-click the tray icon to recall the cat. Right-click and choose 退出 to quit. Settings (设置) includes data removal. State lives under %LOCALAPPDATA%\MiliDesk. Only the personal API key and confirmed memory text use Windows current-user protection. See README.md and PRIVACY.md before enabling cloud features.
+
+### v2.0.1
+
+Setup follows the project version. Read-only and damaged profiles are protected. Use --measure --pets=3 --seconds=7260 --cycles=50 in a separate writable copy to capture a temporary session.

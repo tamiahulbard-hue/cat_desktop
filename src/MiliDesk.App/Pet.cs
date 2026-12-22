@@ -31,12 +31,14 @@ public sealed partial class Pet : Window
     [STAThread]
     public static int Main(string[] args)
     {
-        bool measure = args.Contains("--measure");
+        Measurement? measurement;
+        try { measurement = Measurement.Parse(args); } catch (ArgumentException) { return 64; }
+        bool measure = measurement != null;
         smoke = args.Contains("--smoke") || measure;
-        string suffix = measure ? ".measure" : smoke ? ".smoke" : "";
+        string suffix = measure ? ".measure" + measurement!.Pets : smoke ? ".smoke" : "";
         using var gate = new Mutex(true, @"Local\MiliDesk.v1" + suffix, out bool first);
         using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\MiliDesk.show" + suffix);
-        if (!first) { signal.Set(); return 0; }
+        if (!first) { if (measure) return 65; signal.Set(); return 0; }
         System.Windows.Forms.Application.EnableVisualStyles();
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         // Provide an ordinary foreground window even on machines running a fullscreen application.
@@ -54,12 +56,7 @@ public sealed partial class Pet : Window
         var callback = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => app.Dispatcher.BeginInvoke(new Action(() => { recalled = true; pet.Recall(); })), null, -1, false);
         pet.Show();
         pet.Start();
-        if (measure)
-        {
-            var endMeasure = new DispatcherTimer { Interval = TimeSpan.FromSeconds(370) };
-            endMeasure.Tick += (_, _) => { endMeasure.Stop(); pet.Exit(); };
-            endMeasure.Start();
-        }
+        if (measurement != null) pet.BeginMeasurement(measurement);
         if (args.Contains("--smoke"))
         {
             bool initiallyFull = pet.desktop.Full;

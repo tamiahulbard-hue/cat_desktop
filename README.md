@@ -122,3 +122,7 @@ MiliDesk is an offline-first pixel cat for Windows 11 x64. Drag it onto window e
 ## v2.0.0 · 领养、七页控制面板与安装程序
 
 从托盘右键菜单第一行进入首页。新档可命名或跳过领养，伙伴页可重看领养证。提供手动备份、可选登录启动、手动检查更新、当前用户安装器与便携版。
+
+## v2.0.1 · 升级保护与性能基线
+
+安装器与应用使用同一版本号。读取异常、只读存档时停止写入。优化伙伴窗口定位，修正启动位置。可在单独解压目录运行 `MiliDesk.exe --measure --pets=3 --seconds=7260 --cycles=50`，使用临时档，CSV 存在程序旁。

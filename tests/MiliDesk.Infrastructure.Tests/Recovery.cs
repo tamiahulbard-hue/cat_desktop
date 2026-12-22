@@ -5,6 +5,33 @@ namespace MiliDesk.Tests;
 public class Recovery
 {
     [Fact]
+    public async Task MixedFieldsRefuseBadFamily()
+    {
+        using var db = new Store(":memory:");
+        await db.Write(("preferences", "1", new { Name = "demo", Family = new { Outside = new[] { 2 } } }));
+        Assert.Throws<InvalidDataException>(() => db.Restore(new MiliDesk.Core.Clock()));
+        Assert.Equal(2, Assert.Single(db.Get<MiliDesk.Core.Preferences>("preferences")!.Family.Outside));
+    }
+    [Fact]
+    public void DamagedAndFutureFilesArePreserved()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        string path = Path.Combine(dir.FullName, "test.db");
+        try
+        {
+            using (var con = new SqliteConnection($"Data Source={path};Pooling=False"))
+            {
+                con.Open(); using var cmd = con.CreateCommand(); cmd.CommandText = "PRAGMA user_version=999"; cmd.ExecuteNonQuery();
+            }
+            var bytes = File.ReadAllBytes(path);
+            Assert.Throws<InvalidDataException>(() => new Store(path)); Assert.Equal(bytes, File.ReadAllBytes(path));
+            File.SetAttributes(path, FileAttributes.ReadOnly); Assert.Throws<IOException>(() => new Store(path));
+            File.SetAttributes(path, FileAttributes.Normal); File.WriteAllBytes(path, new byte[256]);
+            Assert.Throws<SqliteException>(() => new Store(path)); Assert.Equal(new byte[256], File.ReadAllBytes(path));
+        }
+        finally { if (File.Exists(path)) { File.SetAttributes(path, FileAttributes.Normal); File.Delete(path); } dir.Delete(); }
+    }
+    [Fact]
     public async Task UpgradeAndBackup()
     {
         var dir = Directory.CreateTempSubdirectory(); string path = Path.Combine(dir.FullName, "mili.db");

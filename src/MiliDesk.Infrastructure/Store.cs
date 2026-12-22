@@ -15,6 +15,8 @@ public sealed partial class Store : IPetStore, IDisposable
     {
         string Conn(string path) => new SqliteConnectionStringBuilder { DataSource = path, Pooling = false, ForeignKeys = true }.ToString();
         bool existing = File.Exists(file);
+        if (existing && File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly))
+            throw new IOException("存档只读，未修改文件");
         db = new(Conn(file));
         try
         {
@@ -89,6 +91,15 @@ public sealed partial class Store : IPetStore, IDisposable
     {
         var p = Get<Preferences>("preferences") ?? new();
         var c = Get<Care>("pet_state") ?? new();
+        if (string.IsNullOrWhiteSpace(p.Name) || p.Family is not { Others: not null, Outside: not null, Bonds: not null } f ||
+            f.Others.ContainsKey(f.Active) || f.Outside.Count > 2 || f.Outside.Any(id => !f.Others.ContainsKey(id)) ||
+            f.Others.Values.Any(r => r == null || r.Pet == null))
+            throw new InvalidDataException("伙伴存档不完整");
+        foreach (var pet in f.Others.Values.Select(r => r.Pet).Append(c))
+        {
+            if (pet.Habits?.Play?.Length != 24 || pet.Habits.Focus?.Length != 24 || pet.Journal?.Pages == null || pet.Home == null)
+                throw new InvalidDataException("成长记录不完整");
+        }
         c.Advance(clock.UtcNow, p, clock.Zone);
         SaveAsync(c, p).GetAwaiter().GetResult();
         return (c, p);

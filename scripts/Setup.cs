@@ -41,6 +41,8 @@ internal static class Setup
     static int Main(string[] args)
     {
         bool test = args.Length==1 && args[0]=="--verify";
+        string version=Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+        string title="MiliDesk "+version;
         string target="";
         try
         {
@@ -53,13 +55,13 @@ internal static class Setup
             Application.EnableVisualStyles();
             bool zh=System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh";
             string parent=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","MiliDesk");
-            target=Path.Combine(parent,"2.0.0");
+            target=Path.Combine(parent,version);
             if(Directory.Exists(target)) target+="-"+Guid.NewGuid().ToString("N").Substring(0,8);
             string prompt=zh?"请先退出旧版。安装到以下新目录并创建开始菜单快捷方式？原版文件和存档将保留。":"Exit older versions first. Install here and add a Start menu shortcut? Existing files and saves are kept.";
-            if(MessageBox.Show(prompt+Environment.NewLine+target,"MiliDesk 2.0",MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK)return 0;
+            if(MessageBox.Show(prompt+Environment.NewLine+target,title,MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK)return 0;
             Extract(target);
             string app=Path.Combine(target,"MiliDesk.exe");
-            string shortcut=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"MiliDesk 2.0.lnk");
+            string shortcut=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),title+".lnk");
             if(File.Exists(shortcut))shortcut=Path.Combine(Path.GetDirectoryName(shortcut),"MiliDesk "+Path.GetFileName(target)+".lnk");
             dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
             dynamic link=shell.CreateShortcut(shortcut);

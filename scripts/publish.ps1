@@ -1,5 +1,7 @@
 param([ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')][string]$Version)
 . "$PSScriptRoot\common.ps1"
+$buildVersion=([xml](Get-Content -Raw Directory.Build.props)).Project.PropertyGroup.Version
+if($buildVersion -notmatch '^\d+\.\d+\.\d+$' -or ($Version -and $Version -ne $buildVersion)){throw 'Version mismatch'}
 $root = (New-Item -ItemType Directory -Force -Path .\artifacts).FullName
 if($Version){$root=(New-Item -ItemType Directory -Force -Path (Join-Path $root $Version)).FullName}
 $stage = (New-Item -ItemType Directory -Path (Join-Path $root ([guid]::NewGuid().ToString()))).FullName
@@ -50,8 +52,11 @@ $sha=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
 "$sha  $name.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ASCII
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $setup=Join-Path $stage 'MiliDesk-Setup.exe'
-& $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /reference:System.IO.Compression.dll /reference:System.Windows.Forms.dll /reference:Microsoft.CSharp.dll "/resource:$zip,payload" "/win32icon:assets\mili.ico" "/out:$setup" scripts\Setup.cs
+$stamp=Join-Path $stage 'BuildInfo.cs'
+"[assembly: System.Reflection.AssemblyVersion(`"$buildVersion.0`")]" | Set-Content -LiteralPath $stamp -Encoding ASCII
+& $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /reference:System.IO.Compression.dll /reference:System.Windows.Forms.dll /reference:Microsoft.CSharp.dll "/resource:$zip,payload" "/win32icon:assets\mili.ico" "/out:$setup" scripts\Setup.cs $stamp
 if($LASTEXITCODE -ne 0){ throw 'Setup failed' }
+if([Reflection.AssemblyName]::GetAssemblyName($setup).Version.ToString(3) -ne $buildVersion){throw 'Setup version mismatch'}
 $setupHash=(Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
 "$setupHash  MiliDesk-Setup.exe" | Set-Content -LiteralPath "$setup.sha256" -Encoding ASCII
 $previous=Join-Path $stage 'previous'

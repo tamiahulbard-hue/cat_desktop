@@ -82,7 +82,7 @@ public sealed partial class Pet
     }
     void Draw()
     {
-        if (motion.NoSpace) { Hide(); return; }
+        if (motion.NoSpace) { if (IsVisible) Hide(); return; }
         int k = PetEngine.Pixels(desktop.Nearest(motion.X, motion.Y), size);
         int x = (int)Math.Round(motion.X) - 24 * k, y = (int)Math.Round(motion.Y) - 44 * k;
         if (left != x || top != y || scale != k)
@@ -188,7 +188,13 @@ public sealed partial class Pet
     void Start()
     {
         Recall();
-        if (cat.X is double x && desktop.Screens.Any(s => s.Id == cat.Monitor)) motion = new(x, cat.Y);
+        if (cat.X is double x && desktop.Screens.Any(s => s.Id == cat.Monitor))
+        {
+            var restored = desktop.Nearest(x, cat.Y); int k = PetEngine.Pixels(restored, size);
+            motion = Exclusion.Avoid(new(Math.Clamp(x, restored.Work.L + 24 * k, Math.Max(restored.Work.L + 24 * k, restored.Work.R - 24 * k)),
+                Math.Clamp(cat.Y, Math.Min(restored.Work.B, restored.Work.T + 44 * k), restored.Work.B)), desktop, size, prefs.KeepClear);
+            Draw();
+        }
         last = settled = clock.Seconds; RebuildBuddies();
         if (prefs.First)
         {
