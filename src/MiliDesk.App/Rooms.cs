@@ -1,4 +1,6 @@
 using System.Windows;
+using System.IO;
+using System.Text.Json;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Input;
@@ -15,7 +17,9 @@ public sealed partial class Pet
         scene.Children.Add(new Viewbox { Child = canvas });
         return canvas;
     }
-    string ItemName(int i) => (english ? new[] { "Bed", "Tower", "Aquarium", "Box", "Music", "Lamp", "Shelf", "Plant" } : new[] { "猫窝", "爬架", "鱼缸", "纸箱", "留声机", "台灯", "书架", "植物" })[i];
+    record Decor(string Name, string En, string Pose);
+    static readonly Decor[] collection = JsonSerializer.Deserialize<Decor[]>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "assets", "furniture.json")), JsonSerializerOptions.Web)!;
+    string ItemName(int i) => i >= 8 ? (english ? collection[i - 8].En : collection[i - 8].Name) : (english ? new[] { "Bed", "Tower", "Aquarium", "Box", "Music", "Lamp", "Shelf", "Plant" } : new[] { "猫窝", "爬架", "鱼缸", "纸箱", "留声机", "台灯", "书架", "植物" })[i];
     void RefreshLayout()
     {
         furnishings.Children.Clear();
@@ -23,7 +27,7 @@ public sealed partial class Pet
         foreach (var (id, pos) in h.Rooms.GetValueOrDefault(h.Room) ?? [])
         {
             int icon = id == 5 && h.Lamp ? 8 : id == 7 && h.Water >= 1 ? h.Water >= 4 ? 10 : 9 : id;
-            var img = new Image { Width = 40, Height = 40, Source = Sprite("item" + icon), Cursor = Cursors.Hand, ToolTip = ItemName(id) };
+            var img = new Image { Width = 40, Height = 40, Source = Sprite((id >= 8 ? "decor" : "item") + icon), Cursor = Cursors.Hand, ToolTip = ItemName(id) };
             RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor);
             furnishings.Children.Add(img);
             Canvas.SetLeft(img, pos.X); Canvas.SetTop(img, pos.Y);
@@ -52,33 +56,44 @@ public sealed partial class Pet
         if (id == 4) Play("bell");
         if (id == 5) cat.Home.Lamp = !cat.Home.Lamp;
         if (id == 7) note.Text = english ? $"Focus rounds · {cat.Home.Water}" : $"已浇水 {cat.Home.Water} 次，每轮专注浇水一次。";
-        Wake(); touch = poses[id];
+        Wake(); touch = id < 8 ? poses[id] : collection[id - 8].Pose;
+        if (!ActiveActions.ContainsKey(touch)) touch = ActiveActions.ContainsKey("curious") ? "curious" : "idle";
     }
     void Design()
     {
         var h = cat.Home;
         var p = new StackPanel { Margin = new(16) }; var w = Sheet(english ? "Decorate" : "房间布置", p, 425); w.Owner = panel;
-        var names = english ? new[] { "Bedroom", "Lounge", "Study", "Balcony", "Garden", "Cabin" } : new[] { "卧室", "客厅", "书房", "阳台", "花园", "森林小屋" };
+        var names = english ? new[] { "Bedroom", "Lounge", "Study", "Balcony", "Garden", "Cabin", "Library", "Pier", "Lodge", "Bakery", "Observatory", "Museum" } : new[] { "卧室", "客厅", "书房", "阳台", "花园", "森林小屋", "山林图书馆", "海滨露台", "雪峰壁炉", "小镇面包房", "观星台", "石廊博物馆" };
+        int page = 0;
         void Refresh()
         {
             p.Children.Clear();
             Label(p, english ? "Select a room" : "选择房间", true);
             var row = Row(p);
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < House.RoomCount; i++)
             {
                 int id = i; Btn(row, names[i], () => { h.Room = id; Save(); UpdateHome(); RefreshLayout(); Refresh(); }, h.Room == i);
             }
             Label(p, english ? $"Fish {h.Fish} · tap to place" : "小鱼干 " + h.Fish + " · 选择家具摆放，再次选择可收起", true);
-            var items = Row(p);
-            for (int i = 0; i < 8; i++)
+            var nav = Row(p);
+            Btn(nav, "◀", () => { page = (page + 4) % 5; Refresh(); });
+            Label(nav, $"   {page + 1} / 5   ");
+            Btn(nav, "▶", () => { page = (page + 1) % 5; Refresh(); });
+            var items = Add(p, new System.Windows.Controls.Primitives.UniformGrid { Columns = 4 });
+            for (int i = 16 * page; i < 16 * page + 16; i++)
             {
                 int id = i; bool shown = h.Rooms.GetValueOrDefault(h.Room)?.ContainsKey(i) == true;
-                Btn(items, ItemName(i) + (h.Furniture.Contains(i) ? "" : " · 3"), () =>
+                var choice = Btn(items, ItemName(i) + (h.Furniture.Contains(i) ? "" : " · 3"), () =>
                 {
                     if (shown) h.Rooms[h.Room].Remove(id);
-                    else if (!h.Place(id, 4 + id % 4 * 48, 29 + id / 4 * 45)) { Label(p, english ? "Not enough fish" : "小鱼干不够"); return; }
+                    else if (!h.Place(id, 4 + id % 4 * 48, 26 + id / 4 % 2 * 45)) { Label(p, english ? "Not enough fish" : "小鱼干不够"); return; }
                     Save(); RefreshLayout(); UpdateHome(); Refresh();
                 }, shown);
+                choice.Padding = new(2); choice.Margin = new(2);
+                var content = new StackPanel(); choice.Content = content;
+                var im = Add(content, new Image { Width = 44, Height = 44, Source = Sprite((i >= 8 ? "decor" : "item") + i) });
+                RenderOptions.SetBitmapScalingMode(im, BitmapScalingMode.NearestNeighbor);
+                Add(content, new TextBlock { Text = ItemName(i) + (h.Furniture.Contains(i) ? "" : " · 3"), TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center });
             }
             Label(p, english ? "Close to drag, tap or right-click furniture. Focus to grow plants." : "关闭后直接拖动屋内家具，左键互动，右键收起。专注 1 轮发芽，4 轮开花。");
             Btn(p, english ? "Done" : "完成", w.Close, true);

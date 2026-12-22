@@ -24,7 +24,7 @@ $smoke=Get-Content -LiteralPath "$dir\smoke.log" -Encoding UTF8 -Raw
 Write-Output $smoke
 $report=Join-Path $root TEST-REPORT.md
 Add-Content -LiteralPath $report -Encoding UTF8 -Value ("`n## Windows smoke`n`n"+$smoke)
-foreach($key in 'aligned','visible','second','corner','inactive','pass','menu','room','diary','read','done','todoOpen','rabbit','workshop','editor','reset','family','hub','adoption','effects','gif','travel','grove','coat','community'){
+foreach($key in 'aligned','visible','second','corner','inactive','pass','menu','room','diary','read','done','todoOpen','rabbit','workshop','editor','reset','family','hub','adoption','effects','theatre','gif','travel','grove','coat','community','world'){
     if ($smoke -notmatch ("\b"+$key+"=True\b")){throw "Failed smoke probe $key"}
 }
 if ($smoke -match 'occluded=True'){Add-Content -LiteralPath $report -Value 'Pointer test occluded, retest required'}

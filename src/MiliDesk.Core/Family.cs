@@ -9,9 +9,9 @@ public sealed partial class Care
 public record Resident(string Name, string Voice, Care Pet);
 public sealed partial class Family
 {
-    public static readonly string[] Names = ["米粒", "雪团", "黑糖", "布丁", "栗子", "云朵"];
-    public static readonly string[] English = ["Mili", "Snowdrop", "Licorice", "Pudding", "Chestnut", "Cloud"];
-    static readonly Temper[] Traits = [Temper.Clingy, Temper.Timid, Temper.Aloof, Temper.Foodie, Temper.Playful, Temper.Lazy];
+    public static readonly string[] Names = ["米粒", "雪团", "黑糖", "布丁", "栗子", "云朵", "竹笋", "海盐", "芝麻", "小刺", "青豆", "团栗"];
+    public static readonly string[] English = ["Mili", "Snowdrop", "Licorice", "Pudding", "Chestnut", "Cloud", "Bamboo", "Salt", "Sesame", "Quill", "Pea", "Acorn"];
+    static readonly Temper[] Traits = [Temper.Clingy, Temper.Timid, Temper.Aloof, Temper.Foodie, Temper.Playful, Temper.Lazy, Temper.Foodie, Temper.Lazy, Temper.Clingy, Temper.Timid, Temper.Aloof, Temper.Playful];
     public static Temper DefaultTemper(int id) => Traits[id];
     public int Active { get; set; }
     public string Key => (Active + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -20,7 +20,7 @@ public sealed partial class Family
     public Dictionary<int, int> Bonds { get; set; } = [];
     public bool Adopt(int id, string name, DateOnly day, int rounds)
     {
-        if (id is < 0 or >= 6 || Active == id || Others.ContainsKey(id) || string.IsNullOrWhiteSpace(name) || name.Trim().Length > 12) return false;
+        if (id < 0 || id >= Names.Length || Active == id || Others.ContainsKey(id) || string.IsNullOrWhiteSpace(name) || name.Trim().Length > 12) return false;
         return Register(id, id, name, day, rounds);
     }
     bool Register(int id, int species, string name, DateOnly day, int rounds)

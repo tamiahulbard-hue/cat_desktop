@@ -15,6 +15,7 @@ public sealed partial class Pet
     readonly List<ProgressBar> meters = [];
     bool inside;
     TextBlock? display;
+    Image? souvenir;
     BitmapSource Sprite(string id)
     {
         if (!studio.TryGetValue(id, out var b))
@@ -50,6 +51,7 @@ public sealed partial class Pet
     {
         if (panel == null || wallet == null) return;
         var h = cat.Home;
+        if (souvenir != null) souvenir.Source = prefs.Trips.Display is int item && prefs.Trips.Inventory.ContainsKey(item) ? Sprite("find" + item) : null;
         if (display != null) display.Text = prefs.Trips.Display is int key && prefs.Trips.Inventory.ContainsKey(key) ? $"★ {Route.All[key / 10].Item(key % 10, english)} ×{prefs.Trips.Inventory[key]}" : "";
         wallet.Text = english ? $"Lv.{cat.Journal.Level}   {Tr(cat.Relationship)}   ·   Fish {h.Fish}" : $"Lv.{cat.Journal.Level}  {cat.Relationship}    ·    小鱼干 {h.Fish}";
         string day = DateTime.Now.Hour is < 6 or >= 19 ? "night" : weather?.Rain >= 60 ? "rain" : "day";
@@ -68,6 +70,9 @@ public sealed partial class Pet
         scenery = Layer(); cushion = Layer(); roomCat = Layer(); roomCat.Source = picture.Source;
         scene.SizeChanged += (_, e) => { roomCat.Width = e.NewSize.Width * .32; roomCat.Margin = new Thickness(0, e.NewSize.Width * .11, 0, 0); };
         roomCat.Cursor = System.Windows.Input.Cursors.Hand; roomCat.MouseLeftButtonUp += (_, _) => Stroke();
+        souvenir = new Image { Width = 64, Height = 64, Margin = new(16), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left, IsHitTestVisible = false };
+        RenderOptions.SetBitmapScalingMode(souvenir, BitmapScalingMode.NearestNeighbor);
+        scene.Children.Add(souvenir);
         furnishings = LayerCanvas(scene); RefreshLayout();
         var bars = Add(home, new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 });
         foreach (var t in new[] { "饱腹", "心情", "精力", "好感" })

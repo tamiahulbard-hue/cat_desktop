@@ -81,19 +81,23 @@ public sealed partial class Pet
             var friend = buddies.FirstOrDefault(b => b.Id == show.Record.Guest);
             var x = friend == null ? motion.X + (motion.Left ? -1 : 1) * scale * 26 : (motion.X + friend.State.X) * .5;
             if (motion.Anchor is { } anchor && desktop.Front != anchor || friend != null && (friend.State.NoSpace || friend.State.Moving)) { Cut(); return false; }
-            Paint(lead, age * 1000 % 1100, friend == null ? motion.Left : motion.X > friend.State.X);
+            var ms = show.Story.PoseMilliseconds(age);
+            Paint(lead, ms, friend == null ? motion.Left : motion.X > friend.State.X);
             if (friend != null && other != null)
             {
                 var looks = friend.Look?.Data.Poses.Count > 0 ? friend.Look.Data.Poses : actions;
                 var clip = looks.GetValueOrDefault(other) ?? looks["idle"];
-                friend.Art.Source = FrameSource(friend.Look, clip.Frames[clip.Frame(age * 1000 % 1100)]);
+                friend.Art.Source = FrameSource(friend.Look, clip.Frames[clip.Frame(ms)]);
                 friend.Art.RenderTransform = new ScaleTransform(friend.State.X > motion.X ? -1 : 1, 1);
                 friend.Frame = -1;
             }
-            if (stage == null) { stage = Float(new Image { Source = Sprite(show.Story.Prop) }, true); stage.Show(); }
+            var cue = show.Story.PropAt(age);
+            x += cue.Right * scale * (friend == null && motion.Left ? -1 : 1);
+            if (stage == null) { stage = Float(new Image(), true); stage.Show(); }
+            ((Image)stage.Content).Source = Sprite(studioFiles.Contains(cue.Sprite) ? cue.Sprite : show.Story.Prop);
             int side = scale * 18;
             var work = desktop.Nearest(motion.X, motion.Y).Work;
-            int leftProp = (int)x - side / 2, topProp = (int)motion.Y - side - (int)(Math.Max(0, 1 - age) * scale * 24);
+            int leftProp = (int)x - side / 2, topProp = (int)motion.Y - side - (int)Math.Round(cue.Up * scale);
             if (leftProp < work.L || leftProp + side > work.R || topProp < work.T || topProp + side > work.B ||
                 prefs.KeepClear is { } z && leftProp < z.R && leftProp + side > z.L && topProp < z.B && topProp + side > z.T) { Cut(); return false; }
             Native.Place(new WindowInteropHelper(stage).Handle, leftProp, topProp, side);
@@ -128,12 +132,14 @@ public sealed partial class Pet
                     var action = clips.GetValueOrDefault(id) ?? clips[s.Fallback];
                     double dy = id is "pounce" or "leap" ? -Math.Abs(Math.Sin(j * .7)) * 16 : 0;
                     if (mirror) dc.PushTransform(new ScaleTransform(-1, 1, x + 37, 0));
-                    dc.DrawImage(FrameSource(style, action.Frames[action.Frame(j * 200 % 1100)]), new Rect(x, 33 + dy, 74, 74));
+                    dc.DrawImage(FrameSource(style, action.Frames[action.Frame(s.PoseMilliseconds(j * .2))]), new Rect(x, 33 + dy, 74, 74));
                     if (mirror) dc.Pop();
                 }
                 Actor(pair.Lead, first, pair.Guest == null ? 47 : 13, false);
                 if (pair.Guest != null) Actor(pair.Guest, second, 106, true);
-                dc.DrawImage(Sprite(s.Prop), new Rect(pair.Guest == null ? 122 : 82, 70 - Math.Max(0, 5 - j) * 9, 30, 30));
+                var cue = s.PropAt(j * .2);
+                double x = (pair.Guest == null ? 110 : 82) + Math.Round(cue.Right * 74 / 48);
+                dc.DrawImage(Sprite(studioFiles.Contains(cue.Sprite) ? cue.Sprite : s.Prop), new Rect(x, 73 - Math.Round(cue.Up * 74 / 48), 28, 28));
             }
             var im = new RenderTargetBitmap(192, 116, 96, 96, PixelFormats.Pbgra32); im.Render(v); im.Freeze(); frames.Add(im);
         }
@@ -145,13 +151,13 @@ public sealed partial class Pet
         var encoder = new GifBitmapEncoder();
         foreach (var im in frames)
         {
-            var m = new BitmapMetadata("gif"); m.SetQuery("/grctlext/Delay", (ushort)20);
+            var m = new BitmapMetadata("gif"); m.SetQuery("/grctlext/Delay", GifTiming.Delay);
             encoder.Frames.Add(BitmapFrame.Create(im, null, m, null));
         }
         using var bytes = new MemoryStream(); encoder.Save(bytes);
         if (bytes.Length > 4 * 1024 * 1024) throw new InvalidDataException();
         string tmp = file + "." + Guid.NewGuid() + ".tmp";
-        try { File.WriteAllBytes(tmp, bytes.ToArray()); File.Move(tmp, file, true); } finally { if (File.Exists(tmp)) File.Delete(tmp); }
+        try { File.WriteAllBytes(tmp, GifTiming.Apply(bytes.ToArray(), frames.Length)); File.Move(tmp, file, true); } finally { if (File.Exists(tmp)) File.Delete(tmp); }
     }
     void TheatreAlbum()
     {

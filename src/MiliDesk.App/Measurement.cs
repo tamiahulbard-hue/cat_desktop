@@ -9,9 +9,11 @@ namespace MiliDesk.App;
 public sealed partial class Pet
 {
     [DllImport("user32.dll")] static extern int GetGuiResources(nint process, int type);
+    int[]? benchGuests;
     void BeginMeasurement(Measurement options)
     {
         var f = prefs.Family;
+        benchGuests = Enumerable.Range(1, options.Pets - 1).ToArray();
         for (int id = 1; id < options.Pets; id++)
         {
             f.Adopt(id, Family.Names[id], DateOnly.FromDateTime(DateTime.Today), 0);

@@ -26,10 +26,10 @@ public class Families
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../assets"));
         var basis = ActionSet.Load(Path.Combine(path, "cats/mili/actions.json"));
-        for (int j = 2; j < 6; j++)
+        for (int j = 2; j < Family.Names.Length; j++)
         {
             var pack = ResourcePack.Read(File.ReadAllBytes(Path.Combine(path, $"workshop/friend{j}.milipack")), basis);
-            Assert.Equal(82, pack.Poses.Count); Assert.Equal(Family.Names[j], pack.Info.Name);
+            Assert.Equal(j < 6 ? 82 : 38, pack.Poses.Count); Assert.Equal(Family.Names[j], pack.Info.Name);
         }
     }
 }

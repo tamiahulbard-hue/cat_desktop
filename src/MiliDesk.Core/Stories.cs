@@ -7,6 +7,37 @@ public record Story(int Id, string Title, string En, string Prop, string[] Lead,
     public bool Available(int count, ISet<string> actions, ISet<string> props) => count >= (Guest.Length == 0 ? 1 : 2) &&
         Id is >= 1 and <= 30 && Seconds is > 0 and <= 10 && CooldownHours >= 24 && Lead.Length is >= 1 and <= 6 &&
         (Guest.Length == 0 || Guest.Length == Lead.Length) && Lead.Concat(Guest).Append(Fallback).All(actions.Contains) && props.Contains(Prop);
+    // Offsets use a 48-unit actor. The desktop and GIF both anchor to the floor.
+    public (string Sprite, double Right, double Up) PropAt(double seconds)
+    {
+        double t = Math.Clamp(seconds / Seconds, 0, 1);
+        double wave = Math.Sin(t * Math.Tau);
+        double arc = Math.Sin(t * Math.PI);
+        double drop = Math.Max(0, 1 - t * 6) * 24;
+        (double x, double y) = Condition switch
+        {
+            "yarn" or "relay" => (16 * Math.Cos(3 * Math.PI * t), Math.Abs(5 * Math.Sin(6 * Math.PI * t))),
+            "fed" or "cake" => (8 * wave, 0),
+            "dispute" or "return" => (-12 + 24 * Math.Clamp(2 * t - .5, 0, 1), arc * 4),
+            "spring" => (0, 4 * t),
+            "butterfly" => (-13 + 20 * wave, 17 + 9 * Math.Sin(3 * Math.PI * t)),
+            "glow" or "dream" => (-22 + 14 * wave, 31 + 6 * Math.Cos(2 * Math.Tau * t)),
+            "stars" or "lantern" => (-8 + 7 * wave, 25 + 10 * arc),
+            "rain" => (3 * wave, 34 + 2 * arc),
+            "leaf" => (-26 * Math.Min(1, t * 3) + 26 * Math.Max(0, 3 * t - 2), 30 + 9 * Math.Max(0, 1 - t * 3) - 30 * Math.Max(0, 3 * t - 2)),
+            "snow" => (-21 + 15 * wave, 3 - 3 * Math.Cos(t * Math.Tau)),
+            "puddle" or "dry" or "idle" => (0, 0),
+            _ => (0, drop)
+        };
+        var frame = Prop.StartsWith("fx", StringComparison.Ordinal)
+            ? Prop[..^1] + ((Prop[^1] - '0' + (int)(t * Seconds * 5)) % 4) : Prop;
+        return (frame, x, y);
+    }
+    public double PoseMilliseconds(double elapsed)
+    {
+        double length = (double)Seconds / Lead.Length;
+        return Math.Max(0, elapsed) % length * 1000;
+    }
     public (string Lead, string? Guest) At(double elapsed)
     {
         var i = Math.Clamp((int)(elapsed * Lead.Length / Seconds), 0, Lead.Length - 1);

@@ -53,7 +53,7 @@ public sealed partial class Pet
         Add(body, new ProgressBar { Minimum = 0, Maximum = 12 * j.Level * j.Level, Value = j.Xp, Height = 8, Foreground = Accent });
         Label(body, "足迹", true);
         if (j.Badges.Count == 0) Label(body, "摸摸头，点亮第一枚徽章吧。");
-        foreach (var badge in j.Badges.OrderByDescending(a => a.Value)) Label(body, $"{badge.Value:yyyy-MM-dd}   {badge.Key}");
+        foreach (var badge in j.Badges.OrderByDescending(a => a.Value)) Label(body, $"{badge.Value:yyyy-MM-dd}   {Tr(badge.Key)}");
         Label(body, "每日小记", true);
         foreach (var day in j.Pages.OrderByDescending(a => a.Key))
         {

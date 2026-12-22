@@ -14,7 +14,7 @@ public sealed record Measurement(int Seconds = 370, int Pets = 1, int Cycles = 0
             p = parts[0] switch
             {
                 "--seconds" when n is >= 5 and <= 86400 => p with { Seconds = n },
-                "--pets" when n is >= 1 and <= 3 => p with { Pets = n },
+                "--pets" when n is 1 or 2 or 3 or 6 => p with { Pets = n },
                 "--cycles" when n is >= 0 and <= 100 => p with { Cycles = n },
                 _ => throw new ArgumentException(arg)
             };

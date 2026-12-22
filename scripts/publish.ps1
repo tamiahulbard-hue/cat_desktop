@@ -8,17 +8,22 @@ $stage = (New-Item -ItemType Directory -Path (Join-Path $root ([guid]::NewGuid()
 $name = 'MiliDesk-win-x64'
 $out = Join-Path $stage $name
 Invoke-DotNetChecked publish .\src\MiliDesk.App\MiliDesk.App.csproj -c Release -r win-x64 --self-contained true --no-restore '--property:PublishTrimmed=false' '--property:DebugType=None' '--property:DebugSymbols=false' -o $out
-Copy-Item -LiteralPath 'LICENSE','THIRD_PARTY_NOTICES.md','README.md','PRIVACY.md' -Destination $out
+Copy-Item -LiteralPath 'LICENSE','THIRD_PARTY_NOTICES.md','README.md','README.en.md','PRIVACY.md','SECURITY.md','CHANGELOG.md','CONTRIBUTING.md' -Destination $out
+$docs = (New-Item -ItemType Directory -Path (Join-Path $out 'docs')).FullName
+Get-ChildItem -LiteralPath 'docs' -File | Where-Object { $_.Extension -in '.png','.gif','.md' } | Copy-Item -Destination $docs
 Copy-Item -LiteralPath 'licenses' -Destination $out -Recurse
-$required = @('MiliDesk.exe','MiliDesk.dll','coreclr.dll','PresentationFramework.dll','e_sqlite3.dll','Microsoft.Data.Sqlite.dll','LICENSE','THIRD_PARTY_NOTICES.md','licenses\Apache-2.0.txt','licenses\WPF.txt','assets\LICENSE.md','assets\mili.ico','assets\stories.json','assets\community\index.json','assets\cats\mili\actions.json','assets\audio\pet.wav','assets\audio\bell.wav','assets\audio\eat.wav','assets\audio\land.wav')
+$required = @('README.md','README.en.md','docs\ACCEPTANCE-3.0.md','PRIVACY.md','SECURITY.md','MiliDesk.exe','MiliDesk.dll','coreclr.dll','PresentationFramework.dll','e_sqlite3.dll','Microsoft.Data.Sqlite.dll','LICENSE','THIRD_PARTY_NOTICES.md','licenses\Apache-2.0.txt','licenses\WPF.txt','assets\LICENSE.md','assets\mili.ico','assets\stories.json','assets\furniture.json','assets\community\index.json','assets\cats\mili\actions.json','assets\audio\pet.wav','assets\audio\bell.wav','assets\audio\eat.wav','assets\audio\land.wav')
 $required+=@('assets\studio\cake.png','assets\workshop\snowdrop.milipack','assets\studio\day.png','assets\studio\night.png','assets\studio\rain.png')
 foreach($id in 0..2){$required+="assets\studio\bed$id.png"}
 foreach($id in 1..8){$required+="assets\studio\wear$id.png"}
 foreach($id in 0..5){$required+="assets\studio\map$id.png";$required+="assets\studio\toy$id.png"; $required+="assets\studio\portrait$id.png"}
 foreach($id in 0..6){$required+="assets\studio\nav$id.png"}
-foreach($id in 2..5){$required+="assets\workshop\friend$id.milipack"}
+foreach($id in 6..11){$required+="assets\studio\portrait$id.png"}
+foreach($id in 0,1,2,10,11,12,20,21,22,30,31,32,40,41,50,51,52){$required+="assets\studio\find$id.png"}
+foreach($id in 8..79){$required+="assets\studio\decor$id.png"}
+foreach($id in 2..11){$required+="assets\workshop\friend$id.milipack"}
 foreach($id in 0..10){$required+="assets\studio\item$id.png"}
-foreach($id in 1..5){foreach($light in 'day','night','rain'){$required+="assets\studio\room$id$light.png"}}
+foreach($id in 1..11){foreach($light in 'day','night','rain'){$required+="assets\studio\room$id$light.png"}}
 foreach($fx in 'Sprout','Butterfly','Sun','Moon','Glow','Leaf','Snow','Umbrella','Puddle','Lantern','Cake','Pumpkin','Stocking','Print'){foreach($i in 0..3){$required+="assets\studio\fx$fx$i.png"}}
 $actions = Get-Content -LiteralPath "$out\assets\cats\mili\actions.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 foreach ($action in $actions) {

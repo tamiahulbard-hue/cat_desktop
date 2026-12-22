@@ -17,32 +17,39 @@ public sealed partial class Pet
         var hero = new Image { Source = FrameSource(skin, ActiveActions["idle"].Frames[0]), Height = 136, VerticalAlignment = VerticalAlignment.Bottom };
         art.Children.Add(hero);
         RenderOptions.SetBitmapScalingMode(art, BitmapScalingMode.NearestNeighbor);
-        var todayDate = DateOnly.FromDateTime(DateTime.Today);
+
         Label(dashboard, english ? $"A day with {prefs.Name}" : $"和{prefs.Name}在一起", true).FontSize = 22;
-        var daily = Label(dashboard, "");
+        daySummary = Label(dashboard, "");
         dailyIntent = Label(dashboard, ""); ShowAim();
         var actionsRow = Row(dashboard);
         Btn(actionsRow, "摸摸头", Stroke, true); Btn(actionsRow, "喂食", Feed);
         Btn(actionsRow, english ? "Focus timer" : "专注计时", () => Open(1));
         Btn(actionsRow, "成长 · 日记与成就", ShowJournal);
+        Label(dashboard, english ? "Today's moments" : "今日趣事", true);
+        dayEvents = Label(dashboard, "");
+        var links = Row(dashboard);
+        Btn(links, english ? "Trips" : "旅行明信片", TravelMenu);
+        Btn(links, english ? "Theatre" : "像素小剧场", TheatreAlbum);
+        Btn(links, english ? "Letter" : "伙伴来信", Letter);
+        Btn(links, english ? "Play" : "小游戏", Arcade);
         Label(dashboard, english ? "Right-click your pet for quick actions. Click the tray icon to bring your pet back." : "右键打开快捷菜单，左键托盘图标可以取消穿透并找回伙伴。");
         Label(pets, english ? "Your companions" : "伙伴家庭", true).FontSize = 20;
         Label(pets, english ? "Adoption adds a separate save. Switching looks preserves your current pet." : "领养后独立成长，切换外观时保留当前伙伴的经历。");
-        var portraits = Add(pets, new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 });
-        for (int j = 0; j < 6; j++)
-        {
-            int id = j;
-            var card = Add(portraits, new StackPanel { Background = Brush("#F8E9D5") });
-            var portrait = Add(card, new Image { Source = Sprite("portrait" + j), Height = 92 });
-            RenderOptions.SetBitmapScalingMode(portrait, BitmapScalingMode.NearestNeighbor);
-            Btn(card, english ? Family.English[j] : Family.Names[j], FamilyMenu, prefs.Family.Active == id);
-        }
         var row = Row(pets);
         Btn(row, english ? "Family" : "领养与同屏", FamilyMenu, true);
         Btn(row, english ? "Expeditions" : "外出探险", TravelMenu, true);
         Btn(row, english ? "Relationships" : "关系与共同经历", Relationships);
         Btn(row, english ? "Certificate" : "领养证", Certificate);
         Btn(row, english ? "Toys" : "玩具与禁入区", Playground);
+        var portraits = Add(pets, new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 });
+        for (int j = 0; j < Family.Names.Length; j++)
+        {
+            int id = j;
+            var card = Add(portraits, new StackPanel { Background = Brush("#F8E9D5") });
+            var portrait = Add(card, new Image { Source = Sprite("portrait" + j), Height = 92 });
+            RenderOptions.SetBitmapScalingMode(portrait, BitmapScalingMode.NearestNeighbor);
+            Btn(card, english ? Family.English[j] : Family.Names[j], FamilyMenu, prefs.Family.Kind(prefs.Family.Active) == id);
+        }
         Label(gallery, english ? "Make your own pet" : "创意工坊", true).FontSize = 20;
         Label(gallery, english ? "Start with an idle frame, copy it and paint a blink. Preview the animation and export a .milipack." : "从 idle 开始，复制一帧，画一次眨眼。预览满意后导出 .milipack，再到工坊选择资源包并应用。");
         var options = Row(gallery);
@@ -53,10 +60,28 @@ public sealed partial class Pet
         tabs.SelectionChanged += (_, e) =>
         {
             if (e.Source != tabs) return;
-            daily.Text = cat.Highlights(DateOnly.FromDateTime(DateTime.Today)).Describe(english);
+            TodaySummary();
             hero.Source = FrameSource(skin, ActiveActions["idle"].Frames[0]);
         };
-        daily.Text = cat.Highlights(todayDate).Describe(english);
+        TodaySummary();
+    }
+    TextBlock? daySummary, dayEvents;
+    void TodaySummary()
+    {
+        if (panel == null || daySummary == null || dayEvents == null || tabs.SelectedIndex != 0) return;
+        var id = prefs.Family.Active; var now = clock.UtcNow.ToLocalTime();
+        daySummary.Text = cat.Highlights(DateOnly.FromDateTime(now.Date)).Describe(english);
+        var entries = new List<(DateTimeOffset At, string Text)>();
+        void AddLine(DateTimeOffset t, string line) { if (t.ToLocalTime().Date == now.Date) entries.Add((t.ToLocalTime(), line)); }
+        foreach (var e in prefs.Family.Encounters.Where(x => x.A == id || x.B == id).TakeLast(4))
+            AddLine(e.Utc, $"{PetName(e.A)} × {PetName(e.B)} · {e.Label(english)}");
+        foreach (var e in prefs.Theatre.Album.Where(x => x.Lead == id || x.Guest == id).TakeLast(4))
+            if (scripts.FirstOrDefault(s => s.Id == e.StoryId) is { } s) AddLine(e.Utc, (english ? "Show · " : "剧场 · ") + (english ? s.En : s.Title));
+        foreach (var e in prefs.Trips.Cards.Where(x => x.Trip.Members.Contains(id)).TakeLast(4))
+            AddLine(e.Time, Destination(e.Trip.Route) + " · " + Route.All[e.Trip.Route].Item(e.Item, english));
+        var lines = entries.OrderByDescending(e => e.At).Take(4).Select(e => $"{e.At:HH:mm}    {e.Text}").ToList();
+        if (prefs.Trips.Current is { } trip && trip.Members.Contains(id)) lines.Insert(0, (english ? "Away in " : "正在探险 · ") + Destination(trip.Route) + $" · {trip.Due.ToLocalTime():HH:mm}");
+        dayEvents.Text = lines.Count == 0 ? (english ? "Nothing recorded yet. Try a walk or invite a friend." : "今天还没有新记录。可以去森林走走，或邀请一位伙伴。") : string.Join("\n", lines);
     }
     void Certificate()
     {

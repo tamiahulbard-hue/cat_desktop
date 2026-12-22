@@ -1,8 +1,12 @@
-# MiliDesk 2.0
+# MiliDesk 3.0.0
 
-Choose one of six companions or skip onboarding. Existing profiles are upgraded with a database backup. In Pets, adopt a new companion for independent memories and growth. Invite two more pets to join you on screen. Use Room to arrange furniture, or Create to edit animation frames. Desktop toys and an exclusion rectangle are available from the right-click menu. Both chat and cloud sharing of activity summaries are opt-in.
+Choose from twelve original companions or skip onboarding. Try Home → Theatre to rehearse a scene and save a six-second animated GIF. Invite a second pet for the duet. In Pets → Expeditions, visit the forest together for five minutes. Tap your souvenir to display it in one of twelve rooms.
 
-Quit older versions from the tray before upgrading and back up the full data folder. The portable ZIP includes .NET 10. The unsigned per-user MiliDesk-Setup.exe extracts to a new directory under LocalAppData/Programs/MiliDesk and creates a Start menu shortcut. Disable login startup in Settings before removing the program folder and shortcut. Personal data is kept separately.
+![New companions](docs/newfriends.png)
+
+The desktop supports up to three pets at once. Six is a benchmark-only setting. You can adopt more than one pet of the same kind. Existing profiles are upgraded with a database backup. In Pets, adopt a new companion for independent memories and growth. Invite two more pets to join you on screen. Use Room to arrange furniture, or Create to edit animation frames. Desktop toys and an exclusion rectangle are available from the right-click menu. Both chat and cloud sharing of activity summaries are opt-in.
+
+Quit older versions from the tray before upgrading and back up the full data folder. The portable ZIP includes .NET 10. The unsigned per-user MiliDesk-Setup.exe extracts to a new directory under LocalAppData/Programs/MiliDesk and creates a Start menu shortcut. Disable login startup in Settings before removing the program folder and shortcut. Personal data is kept separately. To roll back, exit the app, archive the current data folder, restore the entire pre-upgrade folder and run the matching older version.
 
 Windows 11 x64, .NET 10 WPF, Simplified Chinese UI with English controls. Select English under 设置 and reopen the panel. Some messages and diary entries remain in Chinese. Use Workshop to switch pets, preview animations, import a local .milipack or manually check GitHub releases. See [the gallery](docs/WORKSHOP.md). This local preview includes an original animated cat, reminders, a focus timer, editable tasks and optional city forecasts. Cloud chat requires a provider-specific API key and is billed separately. Local Ollama is also supported. No credentials are required to build or test.
 
@@ -47,3 +51,7 @@ The chat tab adds monthly and yearly letters, local speech output and opt-in hol
 ### v2.9.0
 
 The community workshop ships with four examples. Online browsing, previewing, downloading and applying are separate user actions. See docs/COMMUNITY.md for the submission process.
+
+### v3.0.0
+
+Home now shows today's encounters, stories and trips. Explore twelve rooms, eighty interactive objects and seventeen travel souvenirs. Mili has 154 action sequences. The theatre exports 30 frames at 200 ms each. See [validation notes](docs/ACCEPTANCE-3.0.md).

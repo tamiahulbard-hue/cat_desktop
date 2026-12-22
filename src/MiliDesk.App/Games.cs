@@ -52,7 +52,7 @@ public sealed partial class Pet
             void Icon(string sprite, double x, double y, double width, double height)
             {
                 if (pool.Count <= used) pool.Add(Add(board, new Image { Stretch = Stretch.Fill }));
-                var icon = pool[used++]; icon.Visibility = Visibility.Visible;
+                var icon = pool[used++]; icon.Margin = new(0); icon.Visibility = Visibility.Visible;
                 icon.Source = Sprite(sprite); icon.Width = width; icon.Height = height;
                 Canvas.SetLeft(icon, Math.Round(x)); Canvas.SetTop(icon, Math.Round(y));
             }
@@ -106,7 +106,7 @@ public sealed partial class Pet
             if (e.Key is Key.Left or Key.Right) game.Move(e.Key == Key.Left ? -1 : 1);
             else if (e.Key == Key.Space) { if (!e.IsRepeat) PlayMove(-1); }
             else if (e.Key >= Key.D1 && e.Key <= Key.D9) { if (!e.IsRepeat) PlayMove(e.Key - Key.D1); }
-            else if (e.Key == Key.P) Pause(); else if (e.Key == Key.Escape) w.Close(); else return;
+            else if (e.Key == Key.P) Pause(); else if (e.Key == Key.Escape) return; else return;
             e.Handled = true;
         };
         w.PreviewKeyUp += (_, e) => { if (e.Key is Key.Left or Key.Right) game.Move(0); };

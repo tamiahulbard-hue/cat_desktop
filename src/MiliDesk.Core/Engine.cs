@@ -149,7 +149,7 @@ public sealed class PetEngine(IRandomSource random)
         if (input.Touch != null && m.Side == 0)
         {
             m.Walking = false; m.Interacting = true; m.Sound = input.Touch; m.Sleeping = false;
-            return Pose(input.Touch, input.Touch switch { "eat" => 1.02, "stretch" => .96, _ => .96 });
+            return Pose(input.Touch, input.Touch.StartsWith("use", StringComparison.Ordinal) ? 1.12 : input.Touch switch { "eat" => 1.02, "stretch" => .96, _ => .96 });
         }
         if (input.Intent is { } intent && !m.Interacting && !m.Moving && m.Side == 0 &&
             !input.Night && !input.Focus && !input.Pause && input.Auto && !input.Wand)

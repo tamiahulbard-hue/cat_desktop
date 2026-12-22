@@ -8,7 +8,7 @@ public class Resources
     public void ValidateEveryPose()
     {
         var all = ActionSet.Load(Path.Combine(ArtTests.Cats, "actions.json"));
-        Assert.Equal(82, all.Count); Assert.Equal(653, all.Values.Sum(a => a.Frames.Length));
+        Assert.Equal(154, all.Count); Assert.Equal(1661, all.Values.Sum(a => a.Frames.Length));
         foreach (var sound in new[] { "bell", "eat", "land", "pet" }) Assert.Equal("RIFF", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(Path.Combine(ArtTests.Cats, "../../audio", sound + ".wav")), 0, 4));
         foreach (var (name, a) in all)
         {

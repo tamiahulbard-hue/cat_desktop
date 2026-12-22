@@ -23,6 +23,7 @@ public class TripTests
         Assert.Equal(TripState.Packing, t.State(now));
         Assert.True(t.Away(1, now.AddSeconds(10)));
         Assert.Null(t.Arrive(now.AddHours(-1)));
+        Assert.True(t.Away(1, now.AddHours(-1)));
         await db.SaveWorld(new(), p, new());
         var (_, next) = db.Restore(new Clock()); t = next.Trips;
         var arrival = t.Current!.Due.ToOffset(TimeSpan.FromHours(-7));
@@ -49,6 +50,26 @@ public class TripTests
         plan.Start(end, false, todo.Id); Assert.NotEqual(id, plan.Current!.Id);
         var trip = t.Current!.Id; Assert.True(t.Recall(trip)); Assert.False(t.Recall(trip));
         Assert.Null(t.Arrive(end.AddDays(2))); Assert.Single(t.Cards);
+    }
+    [Fact]
+    public void RejectConflictingTrips()
+    {
+        var p = new Preferences();
+        var t = p.Trips;
+        Assert.True(t.Depart(p.Family, [0], 0, 0, now, 53));
+        var trip = t.Current!;
+        t.Current = trip with { Bag = -1 };
+        Assert.Throws<InvalidDataException>(() => t.Validate(p.Family));
+        t.Current = trip with { Members = [0, 0] };
+        Assert.Throws<InvalidDataException>(() => t.Validate(p.Family));
+        t.Current = trip;
+        Assert.NotNull(t.Arrive(trip.Due));
+        t.Validate(p.Family);
+        t.Current = trip;
+        Assert.Throws<InvalidDataException>(() => t.Validate(p.Family));
+        t.Current = null;
+        t.Cards.Add(t.Cards[0]);
+        Assert.Throws<InvalidDataException>(() => t.Validate(p.Family));
     }
     [Fact]
     public async Task FailedWriteRollsBackBoth()

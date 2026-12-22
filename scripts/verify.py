@@ -22,9 +22,20 @@ with ZipFile(root / "MiliDesk-win-x64.zip") as archive:
             raise ValueError(name)
     lines.append(f"- {len(expected)} files match the installer and the uncompressed EXE distribution")
 results = {}
-for trx in sorted((root / "tests").glob("*.trx"), key=lambda p:p.stat().st_mtime):
-    for row in ET.parse(trx).findall(".//{*}UnitTestResult"):
+# Each invocation produces one TRX per test project. Don't merge stale results.
+projects = {"MiliDesk.Core.Tests", "MiliDesk.Windows.Tests", "MiliDesk.Infrastructure.Tests"}
+reports = sorted((root / "tests").glob("*.trx"), key=lambda p:p.stat().st_mtime_ns)[-len(projects):]
+for trx in reports:
+    report = ET.parse(trx)
+    names = {Path(t.get("storage")).stem.lower() for t in report.findall(".//{*}UnitTest")}
+    if len(names) != 1:
+        raise ValueError("Unrecognized test report")
+    project = next(p for p in projects if p.lower() in names)
+    projects.remove(project)
+    for row in report.findall(".//{*}UnitTestResult"):
         results[row.get("testName")] = row.get("outcome")
+if projects:
+    raise ValueError(f"Missing reports: {projects}")
 if not results or set(results.values()) != {"Passed"}:
     raise ValueError("Missing or failing tests")
 lines += ["", f"## {len(results)} passed", ""] + ["- " + name for name in sorted(results)]

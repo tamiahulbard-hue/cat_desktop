@@ -1,7 +1,7 @@
 [
 {"id":1,"title":"神秘纸箱","en":"Mystery box","prop":"toy1","lead":["curious","sniff","startle","look"],"guest":["boxin","peek","wave","look"],"condition":"space","seconds":6,"cooldownHours":24,"fallback":"idle"},
 {"id":2,"title":"消失的毛线球","en":"Missing yarn","prop":"toy0","lead":["sniff","peek","chase","reel"],"guest":["reel","walk","chase","sit"],"condition":"yarn","seconds":6,"cooldownHours":24,"fallback":"idle"},
-{"id":3,"title":"深夜加班","en":"Working late","prop":"item5","lead":["pillow","gift","yawn","nap"],"guest":[],"condition":"late","seconds":6,"cooldownHours":24,"fallback":"idle"},
+{"id":3,"title":"深夜加班","en":"Working late","prop":"decor18","lead":["pillow","gift","yawn","nap"],"guest":[],"condition":"late","seconds":6,"cooldownHours":24,"fallback":"idle"},
 {"id":4,"title":"追自己的尾巴","en":"Tail chase","prop":"fxSun0","lead":["backlook","hunt","tailspin","dizzy","sit"],"guest":[],"condition":"energetic","seconds":6,"cooldownHours":24,"fallback":"idle"},
 {"id":5,"title":"装作没看见","en":"Playing it cool","prop":"fxLeaf1","lead":["look","backlook","listen","shy"],"guest":[],"condition":"aloof","seconds":6,"cooldownHours":24,"fallback":"idle"},
 {"id":6,"title":"第一次见面","en":"First meeting","prop":"fxSprout0","lead":["sniff","walk","curious","bow"],"guest":["peek","walk","sniff","bow"],"condition":"new","seconds":6,"cooldownHours":24,"fallback":"idle"},
@@ -26,7 +26,7 @@
 {"id":25,"title":"圣诞袜","en":"A full stocking","prop":"fxStocking0","lead":["sniff","reel","gift","dance"],"guest":[],"condition":"stocking","seconds":6,"cooldownHours":24,"fallback":"idle"},
 {"id":26,"title":"生日小愿望","en":"Birthday wish","prop":"cake","lead":["proud","gift","lick","bow"],"guest":[],"condition":"birthday","seconds":6,"cooldownHours":24,"fallback":"idle"},
 {"id":27,"title":"梦里的大鱼","en":"Dream catch","prop":"toy3","lead":["sleep","fishdream","reel","sleep"],"guest":[],"condition":"dream","seconds":6,"cooldownHours":24,"fallback":"idle"},
-{"id":28,"title":"窗边画室","en":"Window studio","prop":"item6","lead":["sit","sketch","sketch","gift"],"guest":[],"condition":"idle","seconds":6,"cooldownHours":24,"fallback":"idle"},
+{"id":28,"title":"窗边画室","en":"Window studio","prop":"decor26","lead":["sit","sketch","sketch","gift"],"guest":[],"condition":"idle","seconds":6,"cooldownHours":24,"fallback":"idle"},
 {"id":29,"title":"悄悄欢迎你","en":"Welcome back","prop":"fxLeaf0","lead":["walk","gift","sit","wave"],"guest":[],"condition":"return","seconds":6,"cooldownHours":24,"fallback":"idle"},
-{"id":30,"title":"一起毕业啦","en":"Graduation","prop":"item6","lead":["read","stretch","wave","proud"],"guest":["read","bow","wave","dance"],"condition":"graduate","seconds":6,"cooldownHours":24,"fallback":"idle"}
+{"id":30,"title":"一起毕业啦","en":"Graduation","prop":"decor61","lead":["read","stretch","wave","proud"],"guest":["read","bow","wave","dance"],"condition":"graduate","seconds":6,"cooldownHours":24,"fallback":"idle"}
 ]

@@ -14,7 +14,7 @@ names.extend(extras)
 ink,shadow,fur,honey,lite,white,cream,rose,blush,dark,shine,leaf,jade,red,gold,sky,berry=(
  '#'+x for x in '503035 BB623C EA8947 FAB361 FFDA88 FFF5DE EEC8A1 EF8783 FCB09C 362434 FFFFF8 86CFAC 307B71 DE5653 FFD066 8ECDED 9F4759'.split())
 
-def render(a,i,n):
+def render(a,i,n,expression=None):
     im=Image.new('RGBA',(96,96)); d=ImageDraw.Draw(im)
     ph=math.tau*i/n
     s,c=math.sin(ph),math.cos(ph)
@@ -41,7 +41,8 @@ def render(a,i,n):
     if a in ('stretch','eat','sniff','land','stumble'): y+=round(up*{'eat':1.75,'land':1.35,'stretch':2,'stumble':2,'sniff':1}[a]);x+=up//2
     if a in ('pet','nuzzle','tailtap','turn','pout','wave','dance','scratch'): x+=wave if joy else -up*2;y+=wave//2
     if a in ('ball','pounce','chase','butterfly'):x=43+wave;y=43+round(6*math.cos(2*ph))
-    if a in ('peek','hide'):x=58+wave;y=54+round(c*8)
+    if a=='peek':x=58+wave;y=54+round(c*8)
+    if a=='hide':x=49-wave;y=47+up*2
     if a in ('roll','belly'):x=58+wave;y=59+wave
     if a in ('sit','proud','curious','yawn'):y-=up
     if a in ('groom','lick','knead','wash'):y+=up//2;x-=up//2
@@ -63,6 +64,7 @@ def render(a,i,n):
     # Cubic tail centreline with painted stripes following the tip.
     ty=64 if sleep or a in ('sad','belly','roll','pout') else 24 if joy else 40
     tip=(16+round(6*c),ty+wave)
+    if a=='fall':ty=24;tip=(14+wave,19+wave)
     if a=='wiggle':tip=(16+wave*2,23+wave)
     if a in ('hunt','tailspin'):tip=(23+wave*3,44+round(c*8))
     curve=[]
@@ -93,7 +95,10 @@ def render(a,i,n):
         u,v=[26,39,51,63][k],82
         if a in ('walk','chase','dance','stumble'):u+=wave*z;v-=max(0,round(c*z*6))
         if a=='climb':u,v=47+k*10,(75 if k<2 else 56)+wave*z*2
-        if a in ('lift','jump','fall','vault'):u+=wave*z+(k-2)*3;v-=round(4+z*4*c)
+        if a in ('lift','jump','vault'):u+=wave*z+(k-2)*3;v-=round(4+z*4*c)
+        if a=='fall':
+            u=(17,34,59,75)[k]+wave*z//2
+            v=(68,78,80,66)[k]+round(z*3*c)
         if a in ('stretch','pounce','slide') and k>=2:u+=up+3
         if a=='knead' and k>=2:v-=max(0,round(c*z*7))
         if a in ('belly','roll'):u-=6;v-=8+k%2*6
@@ -127,9 +132,33 @@ def render(a,i,n):
         ellipse(x+z*19,y+8,5,2,blush,None)
         for k in (0,3):box(x+z*19+k-2,y+7,1,2,rose)
         closed=sleep or joy or a=='blink' and i in (1,2) or a=='eat' and up>4 or a in ('groom','yawn') and up>2
-        if closed:
+        if expression is not None:
+            eye=expression%10
+            if eye==0:line([(u-5,v+2),(u,v-3),(u+5,v+2)],ink,3)
+            if eye==1:
+                ellipse(u,v,6,7,dark,None);star(u,v)
+            if eye==2:
+                line([(u-5,v-2),(u,v+2),(u+5,v-2)],ink,2)
+                ellipse(u+4*z,v+5,2,3,sky,None)
+            if eye==3:
+                ellipse(u,v,6,6,shine,ink);ellipse(u+2*z,v-1,2,3,ink,None)
+            if eye==4:
+                line([(u-5,v-4*z),(u+5,v+4*z)],ink,3);ellipse(u,v+3,3,3,ink,None)
+            if eye==5:
+                for a1 in (-1,1):line([(u-5,v-a1*5),(u+5,v+a1*5)],ink,3)
+            if eye==6:line([(u-5,v),(u+5,v)],ink,3);line([(u-4,v-6),(u+5,v-7)],shadow,1)
+            if eye==7:
+                ellipse(u-2,v+2,3,4,ink,None);box(u-3,v,2,2,white)
+                line([(u-5,v-6+z*2),(u+5,v-6-z*2)],ink)
+            if eye==8:
+                if z<0:ellipse(u,v,5,6,ink,None);box(u-2,v-3,3,3,white)
+                else:line([(u+5,v-4),(u-5,v),(u+5,v+3)],ink,3)
+            if eye==9:
+                poly([(u-6,v-2),(u-3,v-5),(u,v-2),(u+3,v-5),(u+6,v-2),(u,v+5)],red,berry)
+        elif closed:
             line([(u-5,v+1),(u-2,v+(3 if sleep else -2)),(u+2,v+(3 if sleep else -2)),(u+5,v+1)],dark,2)
         else:
+            if a=='fall':v+=2
             if a=='look':u+=[0,-3,3,0,0][i];v+=[0,0,0,-3,3][i]
             height=3 if a=='pout' else 7 if a in ('startle','curious','butterfly') else 6
             ellipse(u,v,5,height,dark,None)
@@ -138,7 +167,12 @@ def render(a,i,n):
             if a in ('sad','pout'):line([(u-z*4,v-7),(u+z*4,v-10)],ink)
         for k in (0,5):line(pt((z*24,4+k),(z*32,2+k*2)),ink,1)
     poly(pt((-2,6),(4,6),(1,9)),rose,berry)
-    if a=='yawn':ellipse(x+1,y+13,3+up//2,2+up//2,berry);ellipse(x+1,y+15,2,1,rose,None)
+    if expression is not None:
+        mouth=expression//10
+        if mouth==0:line(pt((-6,10),(-3,13),(1,11),(4,13),(7,10)))
+        if mouth==1:ellipse(x+1,y+13,4,5,berry);ellipse(x+1,y+15,2,2,rose,None)
+        if mouth==2:line(pt((-5,15),(0,11),(5,15)),dark,2)
+    elif a=='yawn':ellipse(x+1,y+13,3+up//2,2+up//2,berry);ellipse(x+1,y+15,2,1,rose,None)
     else:line(pt((-5,10),(-3,12),(0,11),(1,9),(3,12),(6,11)))
     if a in ('lick','groom','eat','nuzzle'):ellipse(x+1,y+13,2,1+up//3,rose,None)
     if a in ('lick','groom','wash','rub','scratch','wave','tailtap'):
@@ -167,7 +201,12 @@ def render(a,i,n):
     if a in ('pet','belly','nuzzle'):heart(16+wave,20-up)
     if a=='dream':ellipse(85,57-wave,5+up//2,6+up//2,sky,white);box(83,53-wave,3,3,shine)
     if a=='nap':line([(19,33-wave),(27,33-wave),(19,41-wave),(27,41-wave)],jade,3)
-    if a in ('peek','hide'):box(19,78-up,70,3,ink);box(20,81-up,68,6,honey);foot(36,76-up);foot(68,76-up)
+    if a=='peek':box(19,78-up,70,3,ink);box(20,81-up,68,6,honey);foot(36,76-up);foot(68,76-up)
+    if a=='hide':
+        edge=66-up
+        box(10,edge,76,88-edge,ink);box(12,edge+2,72,84-edge,sky)
+        for k in range(5):box(15+14*k,edge+5,5,80-edge,white)
+        foot(27+wave,edge+1);foot(69-wave,edge+1)
     if a=='gift':
         box(35,65-wave,28,19,red);box(47,65-wave,5,19,gold);box(32,63-wave,34,6,rose)
         for z in (-1,1):ellipse(49+z*5,60-wave,5,3,gold)

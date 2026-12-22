@@ -3,16 +3,18 @@ namespace MiliDesk.Core;
 public record Position(double X, double Y);
 public partial class House
 {
+    public const int RoomCount = 12;
+    public const int FurnitureCount = 80;
     public int Room { get; set; }
     public Dictionary<int, Dictionary<int, Position>> Rooms { get; set; } = [];
-    public HashSet<int> Furniture { get; set; } = [0, 3, 7];
+    public HashSet<int> Furniture { get; set; } = [0, 3, 7, 8, 20, 73];
     public int Water { get; set; }
     public bool Lamp { get; set; }
     public List<int> Cards { get; set; } = [];
     public DateOnly? Cake { get; set; }
     public bool Place(int id, double x, double y)
     {
-        if (id is < 0 or > 7 || Room is < 0 or > 5 || !double.IsFinite(x + y)) return false;
+        if (id is < 0 or >= FurnitureCount || Room is < 0 or >= RoomCount || !double.IsFinite(x + y)) return false;
         if (!Furniture.Contains(id))
         {
             if (Fish < 3) return false;

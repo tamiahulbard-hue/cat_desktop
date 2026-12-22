@@ -20,13 +20,14 @@ public class MeasurementTests
     [Fact]
     public void IsolatedModes()
     {
+        Assert.Equal(6, Measurement.Parse(["--measure", "--pets=6"])!.Pets);
         Assert.Null(Measurement.Parse(["--seconds=15"]));
         Assert.Equal(new Measurement(), Measurement.Parse(["--measure"]));
         Assert.Equal(new Measurement(7260, 3, 50), Measurement.Parse(["--measure", "--seconds=7260", "--pets=3", "--cycles=50"]));
     }
     [Theory]
     [InlineData("--pets=0")]
-    [InlineData("--pets=6")]
+    [InlineData("--pets=7")]
     [InlineData("--seconds=-1")]
     [InlineData("--smoke")]
     public void Invalid(string option) => Assert.Throws<ArgumentException>(() => Measurement.Parse(["--measure", option]));

@@ -35,7 +35,7 @@ public sealed partial class Pet : Window
         try { measurement = Measurement.Parse(args); } catch (ArgumentException) { return 64; }
         bool measure = measurement != null;
         smoke = args.Contains("--smoke") || measure;
-        string suffix = measure ? ".measure" + measurement!.Pets : smoke ? ".smoke" : "";
+        string suffix = measure ? ".measure" + measurement!.Pets + "." + typeof(Pet).Assembly.GetName().Version : smoke ? ".smoke" : "";
         using var gate = new Mutex(true, @"Local\MiliDesk.v1" + suffix, out bool first);
         using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\MiliDesk.show" + suffix);
         if (!first) { if (measure) return 65; signal.Set(); return 0; }
@@ -136,7 +136,7 @@ public sealed partial class Pet : Window
                 pet.SwitchTo(adopted); pet.Certificate(); pet.Relationships(); pet.SwitchTo(0);
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" family={both && f.Active == 0}");
                 pet.Open(4); pet.Open(5); pet.Open(6); pet.Open(3);
-                foreach (int id in Enumerable.Range(0, 6)) { pet.cat.Home.Room = id; pet.cat.Home.Place(7, 100, 75); pet.UpdateHome(); pet.RefreshLayout(); }
+                foreach (int id in Enumerable.Range(0, House.RoomCount)) { pet.cat.Home.Room = id; pet.cat.Home.Place(7, 100, 75); pet.UpdateHome(); pet.RefreshLayout(); }
                 foreach (var id in Enum.GetValues<ToyKind>()) { pet.Spawn(id); pet.UpdateProp(.03); pet.RemoveProp(); }
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" hub={pet.tabs.Items.Count == 7 && pet.furnishings.Children.Count == 1}");
                 pet.prefs.Landscape.Enabled = true; pet.prefs.Quiet = false; pet.night = pet.focus = pet.paused = false;
@@ -144,12 +144,14 @@ public sealed partial class Pet : Window
                 var fxOk = pet.air?.IsVisible == true;
                 pet.prefs.Landscape.Enabled = false; pet.UpdateAir();
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" effects={fxOk && pet.air == null}");
+                bool theatre = pet.scripts.Length == 30 && pet.scripts.All(s => pet.Compose(s, pet.skin, pet.buddies.First().Look, 42).Length == 30);
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" theatre={theatre}");
                 var sceneFrames = pet.Compose(pet.scripts[0], pet.skin, pet.buddies.First().Look, 42);
                 var path = Path.Combine(AppContext.BaseDirectory, "scene.gif"); WriteGif(path, sceneFrames);
                 using (var stream = File.OpenRead(path))
                 {
                     var decoder = new GifBitmapDecoder(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-                    File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" gif={decoder.Frames.Count == 30}");
+                    File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" gif={decoder.Frames.Count == 30 && decoder.Frames.All(f => f.PixelWidth == 192 && f.PixelHeight == 116 && f.Metadata is BitmapMetadata m && (ushort)m.GetQuery("/grctlext/Delay") == GifTiming.Delay)}");
                 }
                 pet.LaunchTrip([0, 2], 1, 0, true); pet.TravelMenu();
                 var trip = pet.prefs.Trips.Current!;
@@ -157,6 +159,13 @@ public sealed partial class Pet : Window
                 pet.TravelMenu(); pet.Arcade(); pet.Forest();
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" grove={pet.prefs.Forest.Trees.Count == 1}");
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" travel={pet.prefs.Trips.Cards.Count == 1 && pet.prefs.Trips.Current == null}");
+                bool world = true;
+                foreach (var id in Enumerable.Range(6, 6)) { var animal = pet.Look(id); world &= animal != null && animal.Data.Poses.Count >= 30; }
+                pet.cat.Home.Fish = 250;
+                for (int i = 0; i < House.FurnitureCount; i++) { world &= pet.cat.Home.Place(i, 20, 32); pet.UseFurniture(i); world &= pet.actions.ContainsKey(pet.touch!); }
+                pet.RefreshLayout();
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" world={world && pet.furnishings.Children.Count == 80}");
+                pet.touch = null;
                 pet.Community(); pet.Letter(); pet.Notebook(); pet.Designer();
                 var sample = ReferencePhoto(Path.Combine(Assets, "studio", "fxSun0.png"));
                 var design = pet.MakeCoat(new Coat(true), "Cocoa");
@@ -186,7 +195,7 @@ public sealed partial class Pet : Window
         RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.NearestNeighbor);
         SourceInitialized += (_, _) => { hwnd = new WindowInteropHelper(this).Handle; SetPass(false); };
         tray.Icon = new System.Drawing.Icon(Path.Combine(Assets, "mili.ico"));
-        tray.Text = "米粒 · 左键找回";
+        tray.Text = english ? "MiliDesk · click to recall" : "米粒 · 左键找回";
         tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Recall(); };
         var menu = new Forms.ContextMenuStrip();
         menu.Opening += (_, e) =>

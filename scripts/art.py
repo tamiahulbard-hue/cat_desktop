@@ -17,6 +17,12 @@ import navigation
 navigation.build()
 import catalog
 catalog.build()
+import animals
+animals.build()
+import habitat
+habitat.build()
+import keepsakes
+keepsakes.build()
 import demo
 demo.build()
 audio = root / 'assets/audio'

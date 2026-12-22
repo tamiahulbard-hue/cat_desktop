@@ -22,7 +22,7 @@ public sealed partial class Pet
     DateTimeOffset Tomorrow => new DateTimeOffset(DateTime.Today.AddDays(1)).ToUniversalTime();
     void LoadTools()
     {
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("MiliDesk/2.0");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd($"MiliDesk/{typeof(Pet).Assembly.GetName().Version?.ToString(3)}");
         plan = db.LoadPlan(); forecast = new(http, clock); weather = db.Get<Weather>("weather_cache");
         LoadChat();
     }

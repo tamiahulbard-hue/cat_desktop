@@ -29,7 +29,7 @@ public sealed class Expeditions
     public DateTimeOffset LastWalk { get; set; }
     public int? Display { get; set; }
     public TripState State(DateTimeOffset utc) => Current is not { } j ? (Cards.Count > 0 ? TripState.Settled : TripState.Home) :
-        utc < j.Start.AddSeconds(2) ? TripState.Packing : utc >= j.Due.AddSeconds(-2) ? TripState.Returning : TripState.Traveling;
+        utc >= j.Start && utc < j.Start.AddSeconds(2) ? TripState.Packing : utc >= j.Due.AddSeconds(-2) ? TripState.Returning : TripState.Traveling;
     public bool Depart(Family family, int[] members, int route, int bag, DateTimeOffset now, int seed, bool focus = false)
     {
         if (Current != null || route < 0 || route >= Route.All.Length || bag is < 0 or > 1 || members.Length is < 1 or > 2 ||
@@ -62,11 +62,14 @@ public sealed class Expeditions
     }
     public void Validate(Family f)
     {
-        bool Valid(Trip j) => j != null && j.Id != Guid.Empty && j.Members is { Length: 1 or 2 } && j.Members.All(f.Has) && j.Route >= 0 &&
-            j.Route < Route.All.Length && j.Due > j.Start;
+        bool Valid(Trip j) => j != null && j.Id != Guid.Empty && j.Members is { Length: 1 or 2 } && j.Members.Distinct().Count() == j.Members.Length &&
+            j.Members.All(f.Has) && j.Bag is 0 or 1 && j.Route >= 0 && j.Route < Route.All.Length && j.Due - j.Start >= TimeSpan.FromSeconds(4);
         if (Cards == null || Sessions == null || Inventory == null || Inventory.Any(p => p.Value < 0 || p.Key < 0 || p.Key / 10 >= Route.All.Length ||
             p.Key % 10 >= Route.All[p.Key / 10].Items.Split(' ').Length) || Cards.Any(c => c == null || !Valid(c.Trip) || c.Item < 0 ||
-            c.Item >= Route.All[c.Trip.Route].Items.Split(' ').Length) || Current != null && !Valid(Current))
+            c.Item >= Route.All[c.Trip.Route].Items.Split(' ').Length) ||
+            Cards.Select(c => c.Trip.Id).Distinct().Count() != Cards.Count ||
+            Current != null && (!Valid(Current) || Cards.Any(c => c.Trip.Id == Current.Id)) ||
+            Display is int key && !Inventory.ContainsKey(key))
             throw new InvalidDataException("旅程存档不完整");
     }
 }

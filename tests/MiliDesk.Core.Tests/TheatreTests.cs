@@ -28,6 +28,11 @@ public class TheatreTests
         {
             Assert.True(p.Advance(i * .1, false, t));
             Assert.Contains(s.At(i * .1).Lead, art);
+            var cue = s.PropAt(i * .1);
+            Assert.Contains(cue.Sprite, props);
+            Assert.InRange(cue.Right, -38, 26);
+            Assert.InRange(cue.Up, 0, 42);
+            Assert.InRange(s.PoseMilliseconds(i * .1), 0, s.Seconds * 1000d / s.Lead.Length);
         }
         Assert.False(p.Advance(s.Seconds, false, t)); Assert.Equal(r, Assert.Single(t.Album));
         Assert.False(t.CanShow(s, r.Utc.AddHours(23)));

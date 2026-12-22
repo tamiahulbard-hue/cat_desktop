@@ -63,9 +63,12 @@ public sealed partial class Pet
         int bob = !carrying && auto && !paused && item.Kind == ToyKind.Butterfly ? (int)(Math.Sin(clock.Seconds * 3) * 10) : 0;
         Native.Place(new WindowInteropHelper(w).Handle, (int)item.X - radius, (int)item.Y - radius + bob, 2 * radius);
     }
-    static Window Sheet(string title, Panel p, int width = 400)
+    Window Sheet(string title, Panel p, int width = 400)
     {
-        return new Window { Title = title, Content = new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, Width = width, SizeToContent = SizeToContent.Height, MaxHeight = SystemParameters.WorkArea.Height, Background = Paper, FontFamily = new("Microsoft YaHei UI"), FontSize = 14, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+        var w = new Window { Title = title, Content = new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, Width = width, SizeToContent = SizeToContent.Height, MaxHeight = SystemParameters.WorkArea.Height, Background = Paper, FontFamily = new("Microsoft YaHei UI"), FontSize = prefs.Large ? 17 : 14, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+        w.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Theme.xaml") });
+        w.PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) { e.Handled = true; w.Close(); } };
+        return w;
     }
     void Playground()
     {

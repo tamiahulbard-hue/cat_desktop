@@ -1,6 +1,6 @@
 # MiliDesk 第三阶段开发任务指南
 
-**范围**　v2.0.1 → v3.0.0　｜　**起点**　[main 的 v2.0.0 提交 b49f0b0](https://github.com/tamiahulbard-hue/cat_desktop/commit/b49f0b02403867c748265109cfd8c585230f1dd3)　｜　**状态**　已开始实施，各轮结果见 [PROGRESS.md](PROGRESS.md)
+**范围**　v2.0.1 → v3.0.0　｜　**起点**　[main 的 v2.0.0 提交 b49f0b0](https://github.com/tamiahulbard-hue/cat_desktop/commit/b49f0b02403867c748265109cfd8c585230f1dd3)　｜　**状态**　已推进至 v3.0.0，参阅[验收与待测项](ACCEPTANCE-3.0.md)及[历史记录](PROGRESS.md)
 
 目标是在 Windows 11 x64 上，让伙伴即使一小时无人点击，也有连贯、符合自身性格的日常活动。工作时能安静退让，回来时能看到确实发生过的趣事。断网和未配置模型的用户也能体验生活、社交、探险、小游戏和本地创作。
 

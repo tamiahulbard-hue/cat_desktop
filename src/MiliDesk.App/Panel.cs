@@ -81,12 +81,12 @@ public sealed partial class Pet
     void Pulse(double now)
     {
         if (desktop.Locked || desktop.Full || hidden || consent.Holding && now >= microphoneUntil) StopVoice();
-        if (desktop.Locked || desktop.Full || hidden) bubble?.Hide();
+        if (desktop.Locked || desktop.Full || hidden || Traveling) bubble?.Hide();
         if (now - second < 1) return;
         second = now;
         if (now - settled >= 15) { Settle(); Save(); }
         TickTools();
-        UpdateJournal(); ShowAim();
+        UpdateJournal(); ShowAim(); TodaySummary();
         UpdateHome();
         if (panel != null)
         {

@@ -33,7 +33,7 @@ public sealed partial class Pet
             [english ? "Expeditions" : "外出探险"] = TravelMenu,
             [english ? "Toys and boundaries" : "玩具与禁入区"] = Playground,
             ["米粒的小屋"] = EnterRoom,
-            ["创意工坊"] = () => { Open(3); Workshop(); },
+            ["创意工坊"] = () => { Open(6); Workshop(); },
             ["聊天"] = () => Open(0),
             ["喂食"] = Feed,
             ["唤醒十分钟"] = Wake,

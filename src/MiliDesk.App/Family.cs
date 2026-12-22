@@ -52,7 +52,7 @@ public sealed partial class Pet
     void RebuildBuddies()
     {
         ClearBuddies();
-        foreach (int id in prefs.Family.Outside.Where(prefs.Family.Others.ContainsKey).Take(2))
+        foreach (int id in benchGuests ?? prefs.Family.Outside.Where(prefs.Family.Others.ContainsKey).Take(2).ToArray())
         {
             var state = prefs.Family.Others[id].Pet;
             state.Advance(clock.UtcNow, prefs, clock.Zone);
@@ -62,6 +62,7 @@ public sealed partial class Pet
             var x = motion.X + (buddies.Count == 0 ? -1 : 1) * size * 48;
             if (x > work.R - size * 24) x = motion.X - size * 96;
             if (x < work.L + size * 24) x = motion.X + size * 48 * (1 + buddies.Count);
+            if (benchGuests?.Length > 2) x = work.L + work.Width * (buddies.Count + 1d) / (benchGuests.Length + 2);
             var b = new Buddy(id, outfit, new(x, work.B));
             b.Window = Float(b.Art, pass);
             b.Window.MouseLeftButtonUp += (_, _) => { state.Stroke(clock.UtcNow); b.Touch = "pet"; Save(); };

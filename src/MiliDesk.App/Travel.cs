@@ -19,7 +19,7 @@ public sealed partial class Pet
             Save(); RebuildBuddies(); refreshTrip?.Invoke();
             if (!Silent && !focus && !paused) { if (card.Trip.Members.Contains(prefs.Family.Active)) touch = "gift"; Say(english ? "Postcard in Expeditions!" : "收到一张旅行明信片！"); }
         }
-        if (trips.AutoWalk && trips.Current == null && now - trips.LastWalk >= TimeSpan.FromDays(1) && !Silent && auto && !paused &&
+        if (!prefs.Work.Working && trips.AutoWalk && trips.Current == null && now - trips.LastWalk >= TimeSpan.FromDays(1) && !Silent && auto && !paused &&
             !focus && panel == null && onboarding == null && !drag && desktop.Idle > 900 && show == null && refreshTrip == null)
             LaunchTrip([prefs.Family.Active], 0, 0, false);
     }
@@ -102,7 +102,9 @@ public sealed partial class Pet
             foreach (var card in t.Cards.AsEnumerable().Reverse().Take(30))
             {
                 var tripInfo = card.Trip; var route = Route.All[tripInfo.Route];
-                Add(p, new Image { Height = 156, Source = Sprite("map" + tripInfo.Route) });
+                var postcard = Add(p, new Grid { Width = 270, Height = 163 });
+                postcard.Children.Add(new Image { Source = Sprite("map" + tripInfo.Route) });
+                postcard.Children.Add(new Image { Source = Sprite("find" + (10 * tripInfo.Route + card.Item)), Height = 50, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new(5) });
                 Label(p, $"{card.Time.ToLocalTime():g}  ·  {string.Join(" + ", tripInfo.Members.Select(PetName))}  ·  {route.Item(card.Item, english)} ×{tripInfo.Bag + 1}", true);
                 Label(p, english ? route.Entry : route.Note);
             }
