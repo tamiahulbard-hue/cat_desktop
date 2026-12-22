@@ -35,3 +35,7 @@ Send one or two pets on six different trips. Recall them from the system tray or
 ### v2.6.0
 
 Play Fishing, Catch, Jump and Hide and Seek under Room → Games. Each round lasts 45 seconds. P pauses and Escape quits. Focus Forest in Today tracks newly completed sessions.
+
+### v2.7.0
+
+Use Create → Make a companion to customize a cat or dog. Sample colors from a local image or work by hand. Export, apply the look, or adopt a new pet. The source photo stays out of the pack.

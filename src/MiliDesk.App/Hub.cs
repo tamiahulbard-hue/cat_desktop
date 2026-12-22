@@ -46,6 +46,7 @@ public sealed partial class Pet
         Label(gallery, english ? "Make your own pet" : "创意工坊", true).FontSize = 20;
         Label(gallery, english ? "Start with an idle frame, copy it and paint a blink. Preview the animation and export a .milipack." : "从 idle 开始，复制一帧，画一次眨眼。预览满意后导出 .milipack，再到工坊选择资源包并应用。");
         var options = Row(gallery);
+        Btn(options, english ? "Make a companion" : "专属伙伴 · 本地取色", Designer, true);
         Btn(options, english ? "New artwork" : "新建像素作品", () => PixelStudio(panel!, null), true);
         Btn(options, english ? "Open workshop" : "导入、预览与更新", Workshop);
         tabs.SelectionChanged += (_, e) =>
