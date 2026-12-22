@@ -2,6 +2,9 @@
 from sprites import root, out, build
 import json, zipfile, math, wave, struct
 import rabbit, family, animals
+from gestures import gesture
+from io import BytesIO
+from PIL import Image
 
 def bundles():
     dest=root/'assets/pets'
@@ -19,9 +22,20 @@ def bundles():
                 name='snowdrop' if i==1 else f'friend{i}'
                 with zipfile.ZipFile(out.parent/f'{name}.milipack') as z:
                     clips=json.loads(z.read('pack.json'))['actions']
-                    for key,a in clips.items():
+                    for key,a in list(clips.items())+[("signature",dict(clips["sit"]))]:
                         a.update(id=key,feet=[48,88],paws=[],next='idle')
-                        for fn in a['frames']:put(fn,z.read(fn))
+                        original=a['frames']
+                        if key=='signature':
+                            clips[key]=a
+                            a['frames']=[f'signature_{j}.png' for j in range(len(original))]
+                        for j,fn in enumerate(original):
+                            im=Image.open(BytesIO(z.read(fn))).convert('RGBA')
+                            gesture(im,a['heads'][j],i,key,j,len(original))
+                            if key=='signature' and i==9:
+                                a['heads']=list(a['heads'])
+                                a['heads'][j]=[27,32,40,40]
+                            buf=BytesIO();im.save(buf,'PNG')
+                            put(a['frames'][j],buf.getvalue())
             put('index.json',json.dumps(list(clips.values()),separators=(',',':')).encode())
 
 if __name__=='__main__':

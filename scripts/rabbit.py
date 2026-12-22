@@ -21,7 +21,7 @@ def build():
         def flower(x,y):
             for dx,dy in [(0,-4),(0,4),(-4,0),(4,0)]:oval(x+dx,y+dy,3,3,'#FFEBF6',pink)
             oval(x,y,3,3,'#FFCB67','#D58A47')
-        for act in actions[:47]:
+        for act in actions:
             a=act['id'];heads=[]
             for i,file in enumerate(act['frames']):
                 im=Image.new('RGBA',(96,96));d=ImageDraw.Draw(im)
@@ -30,11 +30,14 @@ def build():
                 y=max(33,act['heads'][i][1]+26)
                 sleepy=a in ('sleep','nap','dream')
                 if sleepy:y=65+c//2
+                if a=='walk':
+                    y-=round(8*abs(math.sin(angle)))
+                    x+=round(math.sin(2*angle)*3)
                 oval(19,69+s,9,9,white)
                 oval(43,(y+86)//2,25,(86-y)//2,tan)
                 oval(44,(y+84)//2,23,(82-y)//2,white,None)
                 for j,(u,v) in enumerate(act['paws'][i]):
-                    if not sleepy:oval(u,v,7,5,white)
+                    if not sleepy:oval(u,v-(round(8*abs(math.sin(angle))) if a=='walk' else 0),7,5,white)
                 for sign in (-1,1):
                     u=x+sign*11
                     if sleepy:oval(u+sign*8,y-14,17,7,white)

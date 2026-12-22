@@ -22,6 +22,11 @@ def build():
                                 p=px[u,v]
                                 if p[:3] in table:px[u,v]=(*table[p[:3]],p[3])
                     else:
+                        if a=='walk':
+                            y+=round(math.sin(i*math.pi/2)*(j+1))
+                            x+=round(math.cos(i*math.pi/4)*(4-j))
+                            paws=[[u+round(c*(1 if k<2 else -1)*j*.6),v] for k,(u,v) in enumerate(paws)]
+                            h=[x-28,y-23,56,44]
                         im=Image.new('RGBA',(96,96))
                         d=ImageDraw.Draw(im)
                         def oval(x,y,r,s,color,edge=ink):d.ellipse((x-r,y-s,x+r,y+s),color,edge,width=2)
@@ -30,11 +35,14 @@ def build():
                             d.rectangle((0,13,17,83),(0,0,0,0))
                             oval(19,65+c,9 if j!=2 else 6,10,base)
                             if j==3:oval(18,56+c,11,10,white);oval(24,49+c,9,9,white)
+                            if j==1:
+                                d.line([(30,70),(14,58),(12+c*2,41)],ink,10)
+                                d.line([(30,70),(14,58),(12+c*2,41)],base,6)
                             oval(43,67,26,18,base)
                             if a not in ('sleep','nap','dream','curl','doze','fishdream'):
                                 for u,v in paws:
-                                    d.line([(max(24,min(58,u)),66),(u,v)],ink,10)
-                                    d.line([(max(24,min(58,u)),66),(u,v)],base,7)
+                                    d.line([(max(29,min(58,u)),66),(u,v)],ink,10)
+                                    d.line([(max(29,min(58,u)),66),(u,v)],base,7)
                             for k,(u,v) in enumerate(paws):
                                 if a not in ('sleep','nap','dream','curl','doze','fishdream'):oval(u,v,6,5,white)
                             for s in (-1,1):

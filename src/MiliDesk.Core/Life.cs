@@ -34,8 +34,8 @@ public sealed partial class Care
             _ => "pillow"
         };
         string next = Energy < 22 ? "napCycle" : Hungry ? "beg" : Mood < 35 ? "washCycle" :
-            Boredom > 74 ? "stalk" : roll < 40 ? favored : roll < 55 ? "washCycle" : roll < 65 ? "napCycle" :
-            roll < 79 ? Pastime(roll, ledge, hour) : roll < 90 ? "watch" : "stretch";
+            Boredom > 74 ? "stalk" : roll >= 90 ? (Kind == 0 ? "knead" : "signature") : roll < 40 ? favored : roll < 55 ? "washCycle" : roll < 65 ? "napCycle" :
+            roll < 79 ? Pastime(roll, ledge, hour) : roll < 86 ? "watch" : "stretch";
         if (next == LastActivity || next == EarlierActivity)
         {
             string[] pool = ["watch", "washCycle", "snuggle", "sit", "listen", "napCycle", "stretch"];

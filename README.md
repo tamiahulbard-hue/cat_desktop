@@ -6,7 +6,7 @@ Windows 11 x64 上的原创离线像素伙伴。打开程序，米粒就出现�
 
 [查看米粒逐帧动作](docs/motion.png)
 
-![新伙伴](docs/newfriends.png)
+![12 种伙伴的招牌动作与步态](docs/signatures.png)
 
 ## 安装与运行
 

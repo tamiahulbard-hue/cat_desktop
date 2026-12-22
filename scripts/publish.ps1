@@ -11,7 +11,7 @@ Invoke-DotNetChecked publish .\src\MiliDesk.App\MiliDesk.App.csproj -c Release -
 Copy-Item -LiteralPath 'LICENSE','THIRD_PARTY_NOTICES.md','README.md','README.en.md','PRIVACY.md','SECURITY.md','CHANGELOG.md','CONTRIBUTING.md' -Destination $out
 Copy-Item -LiteralPath 'licenses' -Destination $out -Recurse
 $docs=New-Item -ItemType Directory -Path (Join-Path $out 'docs')
-Copy-Item -LiteralPath 'docs\DEVELOPMENT-4.0.md','docs\PROGRESS.md','docs\mili.gif','docs\motion.png','docs\newfriends.png' -Destination $docs.FullName
+Copy-Item -LiteralPath 'docs\DEVELOPMENT-4.0.md','docs\PROGRESS.md','docs\mili.gif','docs\motion.png','docs\signatures.png' -Destination $docs.FullName
 $required=@('MiliDesk.exe','MiliDesk.dll','coreclr.dll','System.Windows.Forms.dll','LICENSE','README.md','PRIVACY.md','licenses\DOTNET-MIT.txt','assets\LICENSE.md','assets\mili.ico','assets\audio\pet.wav','assets\audio\eat.wav','assets\audio\land.wav')
 foreach($k in 0..11){$required+="assets\pets\$k.zip"}
 foreach($legacy in 'e_sqlite3.dll','Microsoft.Data.Sqlite.dll','System.Speech.dll','assets\community','assets\studio','assets\workshop'){

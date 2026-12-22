@@ -197,7 +197,11 @@ public sealed class PetEngine(IRandomSource random)
         if (input.Pause || !input.Auto) { m.Walking = false; return Pose("idle"); }
         if (m.Anchor is Platform platform) { lo = platform.Area.L + b; hi = platform.Area.R - b; }
         double dx = d.MouseX - m.X, dy = d.MouseY - m.Y + 22 * k;
-        if (input.Needs?.Temper == Temper.Lazy) speed *= .65;
+        if (input.Needs is { } pet)
+        {
+            if (pet.Temper == Temper.Lazy) speed *= .65;
+            speed *= pet.Kind switch { 1 => 1.12, 4 => 1.22, 7 => .7, 8 => .76, 9 => .79, 10 => 1.14, 11 => 1.32, _ => 1 };
+        }
         bool near = dx * dx + dy * dy < 280 * 280 * dpi * dpi;
         m.Near = near ? m.Near + dt : 0;
         m.Wait -= dt;

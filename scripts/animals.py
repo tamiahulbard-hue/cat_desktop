@@ -19,7 +19,29 @@ def draw(kind,a,i,n):
     x=52+(s if a in ('shake','wiggle','hunt','bunting','backlook','nuzzle','pet') else 0)
     y=bottom-(23 if sleep else 37 if kind in (1,3) else 47)+s//2
     if a in ('eat','nibble','sniff','bow','wash','groom','knead','beg','scratch'):y+=lean*3
-    if moving:y+=abs(s)
+    if moving:
+        x+=round((1,1,.9,.7,.6,.4)[kind]*s)
+        y+=round((.4,.6,.6,.35,-.7,-1)[kind]*abs(s))
+        if kind==1:bottom-=abs(s)
+        if kind==2:x+=s
+    if a=='land':y+=lean*3
+    if a=='turn':x+=round(math.cos(phase/2)*7)
+    if a=='fall':y+=5
+    if a in ('pout','beg','startle','peek','crouch','wiggle','hide'):y+=lean*2
+    if a in ('backlook','sidestep','balance','tailtap'):x-=lean*2
+    if a in ('tailspin','dizzy','stretch','rub'):y-=lean*2
+    if a=='vault':x+=s*2
+    if a=='lift':x+=s
+    if a=='listen':x-=s
+    if a=='slide':y+=6
+    if a=='knead':y+=abs(s)
+    if a=='wash':x+=c
+    if a=='scratch':x-=c
+    if a=='lick':y+=lean
+    if a=='nuzzle':y+=abs(s)
+    if a=='proud':y-=lean
+    if a=='shake':y+=abs(c)
+    if a=='sleep':y+=c//2
     if kind==0:
         for u in (x-21,x+21):e(u,y-18,11,11,darkcoat)
     if kind==1:
@@ -78,7 +100,7 @@ def draw(kind,a,i,n):
     return im,[x-27,y-22,54,44]
 def build():
     board=Image.new('RGBA',(96*6,96*5),'#ffead6')
-    clips=['idle','walk','sleep','pet','jump','eat','wave','chase','pounce','read','fall','lift','blink','look','shake','bow','nibble','climb','dance','gift','sniff','share','doze','nuzzle','comfort','stretch','knead','nap','sit','curious','listen','groom','pillow','stalk','leap','spar','reel','bunting']
+    clips=names
     for j,name in enumerate(['竹笋','海盐','芝麻','小刺','青豆','团栗']):
         spec=dict(format=1,name=name,actions={})
         with zipfile.ZipFile(root/f'artifacts/drawing/friend{j+6}.milipack','w') as z:
@@ -88,7 +110,8 @@ def build():
                 frames=[];heads=[]
                 for i in range(n):
                     im,h=draw(j,a,i,n)
-                    if i==2 and a in clips[:5]:board.alpha_composite(im,(j*96,clips.index(a)*96))
+                    samples=['idle','walk','sleep','pet','jump']
+                    if i==2 and a in samples:board.alpha_composite(im,(j*96,samples.index(a)*96))
                     file=f'{a}_{i}.png'
                     buf=io.BytesIO();im.save(buf,format='PNG');put(file,buf.getvalue())
                     frames.append(file);heads.append(h)
