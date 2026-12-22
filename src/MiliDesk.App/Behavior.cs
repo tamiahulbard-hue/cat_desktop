@@ -30,6 +30,7 @@ public sealed partial class Pet
             [english ? model.Caption : $"{prefs.Name}   心情 {cat.Mood:F0}   饱腹 {cat.Food:F0}"] = () => Open(4),
             [wand ? "收起逗猫棒" : "逗猫棒"] = () => { wand = !wand; Wake(); Say(wand ? "在我附近移动鼠标，右键可以收起逗猫棒" : "下次再玩吧！"); },
             [english ? "Family" : "伙伴家庭"] = FamilyMenu,
+            [english ? "Expeditions" : "外出探险"] = TravelMenu,
             [english ? "Toys and boundaries" : "玩具与禁入区"] = Playground,
             ["米粒的小屋"] = EnterRoom,
             ["创意工坊"] = () => { Open(3); Workshop(); },
@@ -63,6 +64,7 @@ public sealed partial class Pet
             MessageBox.Show(string.Join(Environment.NewLine, trace));
         };
 #endif
+        if (prefs.Trips.Current is { } trip) items[english ? "Recall travelers" : "召回探险伙伴"] = () => ComeBack(trip.Id);
         if (show != null) items[english ? "Stop show" : "停止小剧场"] = Cut;
         if (prefs.Landscape.Enabled) items[english ? "Clear effects for 10 min" : "清场十分钟"] = PauseAir;
         items["退出"] = Exit;
@@ -161,7 +163,7 @@ public sealed partial class Pet
     {
         if (StageTick()) return;
         UpdateAir(); UpdateProp(elapsed); StepBuddies(elapsed);
-        if (desktop.Full || desktop.Locked || hidden)
+        if (desktop.Full || desktop.Locked || hidden || Traveling)
         {
             cat.Life.Cancel(); motion.Interrupt(); toy?.Hide(); if (IsMouseCaptured) ReleaseMouseCapture();
             if (IsVisible) Hide(); return;

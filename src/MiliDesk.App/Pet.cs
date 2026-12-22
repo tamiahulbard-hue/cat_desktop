@@ -151,6 +151,11 @@ public sealed partial class Pet : Window
                     var decoder = new GifBitmapDecoder(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
                     File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" gif={decoder.Frames.Count == 30}");
                 }
+                pet.LaunchTrip([0, 2], 1, 0, true); pet.TravelMenu();
+                var trip = pet.prefs.Trips.Current!;
+                pet.TickTravel(trip.Due, null); pet.TickTravel(trip.Due, null);
+                pet.TravelMenu();
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" travel={pet.prefs.Trips.Cards.Count == 1 && pet.prefs.Trips.Current == null}");
                 pet.switching = true; pet.panel?.Close(); pet.switching = false;
                 pet.Welcome(); pet.Welcome(true);
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" adoption={!pet.prefs.First && pet.prefs.Family.Active == 0}");
@@ -199,7 +204,7 @@ public sealed partial class Pet : Window
         picture.RenderTransform = new ScaleTransform(mirror ? -1 : 1, 1);
     }
     void SetPass(bool value) { foreach (var b in buddies) if (b.Window.IsLoaded) Native.Pass(new WindowInteropHelper(b.Window).Handle, value); pass = value; Native.Pass(hwnd, value); if (propWindow is { IsLoaded: true }) Native.Pass(new WindowInteropHelper(propWindow).Handle, value); }
-    void Toggle() { hidden = !hidden; if (hidden) Hide(); else Show(); }
+    void Toggle() { hidden = !hidden; if (hidden || Traveling) Hide(); else Show(); }
     bool exiting;
     void Exit()
     {

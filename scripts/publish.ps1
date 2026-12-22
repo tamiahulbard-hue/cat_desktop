@@ -14,7 +14,7 @@ $required = @('MiliDesk.exe','MiliDesk.dll','coreclr.dll','PresentationFramework
 $required+=@('assets\studio\cake.png','assets\workshop\snowdrop.milipack','assets\studio\day.png','assets\studio\night.png','assets\studio\rain.png')
 foreach($id in 0..2){$required+="assets\studio\bed$id.png"}
 foreach($id in 1..8){$required+="assets\studio\wear$id.png"}
-foreach($id in 0..5){$required+="assets\studio\toy$id.png"; $required+="assets\studio\portrait$id.png"}
+foreach($id in 0..5){$required+="assets\studio\map$id.png";$required+="assets\studio\toy$id.png"; $required+="assets\studio\portrait$id.png"}
 foreach($id in 0..6){$required+="assets\studio\nav$id.png"}
 foreach($id in 2..5){$required+="assets\workshop\friend$id.milipack"}
 foreach($id in 0..10){$required+="assets\studio\item$id.png"}

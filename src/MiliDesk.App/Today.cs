@@ -26,10 +26,10 @@ public sealed partial class Pet
         plan = db.LoadPlan(); forecast = new(http, clock); weather = db.Get<Weather>("weather_cache");
         LoadChat();
     }
-    void StopTools() { stop.Cancel(); CancelChat(); http.Dispose(); _ = db.SavePlan(plan); }
+    void StopTools() { stop.Cancel(); CancelChat(); http.Dispose(); }
     void Changed()
     {
-        _ = db.SavePlan(plan);
+        Save();
         focus = plan.Focused;
         if (panel != null) { RenderTasks(); RenderClock(); }
     }
@@ -57,9 +57,10 @@ public sealed partial class Pet
             if (buddies.Count > 0) finishedTogether = clock.Seconds + 90;
             var finished = plan.History[^1].End?.ToLocalTime() ?? local;
             cat.Journal.Record("focus", finished, 25); cat.Habits.Learn(finished, true); cat.Home.Grow(cat.Journal.FocusMinutes); if (panel != null) RefreshLayout();
-            cat.Bond = Math.Min(100, cat.Bond + 2); Save();
+            cat.Bond = Math.Min(100, cat.Bond + 2); cat.Home.Reward(DateOnly.FromDateTime(local.Date), plan.Rounds);
         }
         focus = plan.Focused;
+        TickTravel(now, plan.Rounds > before ? plan.History[^1] : null);
         if (n != null)
         {
             if (n.Rank == 1) { Play("bell"); touch = "stretch"; }

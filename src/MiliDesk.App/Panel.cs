@@ -50,7 +50,7 @@ public sealed partial class Pet
         {
             cat.X = motion.X; cat.Y = motion.Y; cat.Monitor = desktop.Nearest(motion.X, motion.Y).Id;
         }
-        _ = db.SaveAsync(cat, prefs, action);
+        _ = db.SaveWorld(cat, prefs, plan, action);
     }
     void CloseData()
     {

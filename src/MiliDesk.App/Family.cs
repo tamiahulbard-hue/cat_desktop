@@ -98,7 +98,7 @@ public sealed partial class Pet
         foreach (var b in buddies)
         {
             var w = b.Window;
-            if (desktop.Locked || desktop.Full || hidden || inside) { w.Hide(); prefs.Family.Others[b.Id].Pet.Life.Cancel(); b.State.Interrupt(); continue; }
+            if (desktop.Locked || desktop.Full || hidden || inside || prefs.Trips.Away(b.Id, clock.UtcNow)) { w.Hide(); prefs.Family.Others[b.Id].Pet.Life.Cancel(); b.State.Interrupt(); continue; }
             var pet = prefs.Family.Others[b.Id].Pet;
             if (clock.UtcNow - pet.Last > TimeSpan.FromSeconds(15)) pet.Advance(clock.UtcNow, prefs, clock.Zone);
             var m = b.State;

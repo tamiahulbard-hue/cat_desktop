@@ -48,7 +48,7 @@ public sealed partial class Pet
     {
         var p = prefs.Landscape;
         var t = clock.Seconds;
-        if (!p.Enabled || prefs.Still || Silent || !auto || focus || paused || inside || drag || wand || motion.NoSpace ||
+        if (Traveling || !p.Enabled || prefs.Still || Silent || !auto || focus || paused || inside || drag || wand || motion.NoSpace ||
             onboarding != null || t < clearUntil) { if (air != null) ClearAir(); return; }
         if (t < nextFx) return;
         nextFx = t + (p.Lite ? 1 : .15);

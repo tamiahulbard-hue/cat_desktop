@@ -27,3 +27,7 @@ Adopt a second pet of the same kind under Pets → Family. IDs keep appearance, 
 ### v2.4.0
 
 Watch or rehearse thirty short plays in Room → Mini theatre. Save a six-second animated GIF composed from pixel art, without desktop captures or names.
+
+### v2.5.0
+
+Send one or two pets on six different trips. Recall them from the system tray or let them bring home postcards and souvenirs. Focus sessions can complete an expedition early.

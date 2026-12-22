@@ -1,7 +1,10 @@
-﻿namespace MiliDesk.Core;
+namespace MiliDesk.Core;
 
 public record Todo(Guid Id, string Title, DateTimeOffset? Due, DateTimeOffset? Done = null);
-public record Session(string Phase, int Remaining, DateTimeOffset? End, Guid? TaskId, bool Finished = false);
+public record Session(string Phase, int Remaining, DateTimeOffset? End, Guid? TaskId, bool Finished = false)
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+}
 public record Notice(string Key, int Rank, string Text, DateTimeOffset Until);
 public interface INoticeQueue { void Push(Notice n); Notice? Pop(DateTimeOffset now, bool quiet, bool focused); }
 public sealed class Notices : INoticeQueue

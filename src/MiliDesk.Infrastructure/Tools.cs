@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using MiliDesk.Core;
 namespace MiliDesk.Infrastructure;
 
@@ -11,6 +11,15 @@ public sealed partial class Store : ITodoStore
         plan.Queue = Get<Notices>("notice_log") ?? new();
         plan.Alerts = Get<List<Reminder>>("reminders") ?? plan.Alerts;
         return plan;
+    }
+    public Task SaveWorld(Care pet, Preferences prefs, Planner plan, string? action = null)
+    {
+        List<(string, string, object?)> rows = [
+            ("pet_state","1",pet),("preferences","1",prefs),("todos","1",plan.Todos),
+            ("notice_log","1",plan.Queue),("reminders","1",plan.Alerts),
+            ("focus_sessions","1",new Planner{Current=plan.Current,Rounds=plan.Rounds,History=plan.History,Deleted=plan.Deleted,Last=plan.Last})];
+        if (action != null) rows.Add(("care_actions", action, new { Action = action, pet.Last }));
+        return Write(rows.ToArray());
     }
     public Task SavePlan(Planner p) => Write(("todos", "1", p.Todos), ("notice_log", "1", p.Queue), ("reminders", "1", p.Alerts),
         ("focus_sessions", "1", new Planner { Current = p.Current, Rounds = p.Rounds, History = p.History, Deleted = p.Deleted, Last = p.Last }));

@@ -14,6 +14,7 @@ public sealed partial class Pet
     TextBlock wallet = null!;
     readonly List<ProgressBar> meters = [];
     bool inside;
+    TextBlock? display;
     BitmapSource Sprite(string id)
     {
         if (!studio.TryGetValue(id, out var b))
@@ -44,11 +45,12 @@ public sealed partial class Pet
         Open(3); inside = true; Hide(); toy?.Hide();
         roomCat.Source = picture.Source;
     }
-    void Outside() { inside = false; if (!hidden && !desktop.Locked && !desktop.Full) Show(); }
+    void Outside() { inside = false; if (!Traveling && !hidden && !desktop.Locked && !desktop.Full) Show(); }
     void UpdateHome()
     {
         if (panel == null || wallet == null) return;
         var h = cat.Home;
+        if (display != null) display.Text = prefs.Trips.Display is int key && prefs.Trips.Inventory.ContainsKey(key) ? $"★ {Route.All[key / 10].Item(key % 10, english)} ×{prefs.Trips.Inventory[key]}" : "";
         wallet.Text = english ? $"Lv.{cat.Journal.Level}   {Tr(cat.Relationship)}   ·   Fish {h.Fish}" : $"Lv.{cat.Journal.Level}  {cat.Relationship}    ·    小鱼干 {h.Fish}";
         string day = DateTime.Now.Hour is < 6 or >= 19 ? "night" : weather?.Rain >= 60 ? "rain" : "day";
         scenery.Source = Sprite(cat.Home.Room == 0 ? day : $"room{cat.Home.Room}{day}"); cushion.Source = h.Bed == 0 && skin?.Data.Info.Furniture is { } furniture ? skin.Images[furniture] : Sprite("bed" + h.Bed);
@@ -77,7 +79,7 @@ public sealed partial class Pet
         Btn(r, "喂食", Feed, true);
         Btn(r, "玩耍", () => { Wake(); RecordPlay(); cat.Boredom = 0; touch = "butterfly"; });
         Btn(r, "摸摸", Stroke); Btn(r, "回桌面", () => { Outside(); panel!.Close(); Recall(); });
-        wallet = Label(home, "", true);
+        wallet = Label(home, "", true); display = Label(home, "", true);
         Label(home, "每天相伴 +1，完成一轮专注 +2。拥有的物品可免费换回。");
         var more = Row(home); Btn(more, "成长 · 日记与成就", ShowJournal); Btn(more, "创意工坊", Workshop, true);
         var tools = Row(home);

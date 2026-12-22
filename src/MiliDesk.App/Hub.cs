@@ -39,6 +39,7 @@ public sealed partial class Pet
         }
         var row = Row(pets);
         Btn(row, english ? "Family" : "领养与同屏", FamilyMenu, true);
+        Btn(row, english ? "Expeditions" : "外出探险", TravelMenu, true);
         Btn(row, english ? "Relationships" : "关系与共同经历", Relationships);
         Btn(row, english ? "Certificate" : "领养证", Certificate);
         Btn(row, english ? "Toys" : "玩具与禁入区", Playground);
@@ -142,7 +143,7 @@ public sealed partial class Pet
             string path = Path.Combine(folder, $"mili.db.{DateTime.UtcNow.Ticks}.bak");
             try
             {
-                Save(); await db.SavePlan(plan); await db.BackupAsync(path);
+                Save(); await db.BackupAsync(path);
                 if (!exiting) Say(english ? "Backup saved to data folder" : "备份已保存到存档目录");
             }
             catch { if (!exiting) Say(english ? "Backup failed" : "备份失败"); }

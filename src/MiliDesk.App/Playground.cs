@@ -53,7 +53,7 @@ public sealed partial class Pet
     void UpdateProp(double dt)
     {
         if (propWindow is not { } w || prop is not { } item) return;
-        if (hidden || desktop.Full || desktop.Locked || inside || focus || night)
+        if (Traveling || hidden || desktop.Full || desktop.Locked || inside || focus || night)
         {
             if (w.IsMouseCaptured) w.ReleaseMouseCapture(); if (w.IsVisible) w.Hide(); return;
         }
