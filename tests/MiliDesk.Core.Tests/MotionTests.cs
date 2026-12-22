@@ -1,4 +1,4 @@
-﻿using MiliDesk.Core;
+using MiliDesk.Core;
 namespace MiliDesk.Tests;
 
 public class MotionTests
@@ -58,7 +58,6 @@ public class MotionTests
         Motion m = new(500, 800);
         Assert.Equal("pet", e.Step(m, new(Touch: "pet"), d).Pose);
         Assert.Equal("look", e.Step(m, new(), d with { MouseX = 600, MouseY = 755 }).Pose);
-        Assert.Equal("read", e.Step(m, new(Focus: true), d).Pose);
         Assert.True(Schedule.Asleep(new(0, 5), new(23, 30), new(7, 30)));
         m = e.Step(m, new(Night: true), d); Assert.Equal("sleep", m.Pose);
         Assert.Equal("stretch", e.Step(m, new(), d).Pose);

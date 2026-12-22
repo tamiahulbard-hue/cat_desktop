@@ -1,68 +1,55 @@
 namespace MiliDesk.Core;
 
-public sealed partial class Preferences
-{
-    public string Name { get; set; } = "米粒";
-    public int Size { get; set; } = 3;
-    public TimeOnly Bed { get; set; } = new(23, 30);
-    public TimeOnly Rise { get; set; } = new(7, 30);
-    public bool Mute { get; set; }
-    public bool HideFullscreen { get; set; } = true;
-    public bool Quiet { get; set; }
-    public bool Still { get; set; }
-    public bool Climb { get; set; } = true;
-    public bool Large { get; set; }
-    public bool First { get; set; } = true;
-    public DateTimeOffset AwakeUntil { get; set; }
-    public bool Sleeping(DateTimeOffset utc, TimeZoneInfo zone) => utc >= AwakeUntil && Schedule.Asleep(TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(utc, zone).DateTime), Bed, Rise);
-}
 public sealed partial class Care
 {
-    public double Food { get; set; } = 80;
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Name { get; set; } = "米粒";
+    public int Kind { get; set; }
+    public double Food { get; set; } = 70;
     public double Mood { get; set; } = 75;
-    public bool Hungry { get; set; }
-    public DateTimeOffset Last { get; set; }
-    public DateTimeOffset StrokeTime { get; set; }
+    public bool Hungry => Food < 25;
     public double? X { get; set; }
     public double Y { get; set; }
-    public string? Monitor { get; set; }
-    public void Advance(DateTimeOffset now, Preferences p, TimeZoneInfo zone, double? liveSeconds = null)
-    {
-        if (Last == default) { Last = now; return; }
-        double seconds = liveSeconds ?? (now - Last).TotalSeconds;
-        seconds = Math.Clamp(seconds, 0, 8 * 3600);
-        double hours = 0; double sleeping = 0; Boredom = Math.Min(100, Boredom + seconds / 25);
-        while (seconds > 0)
-        {
-            double part = Math.Min(60, seconds);
-            bool asleep = p.Sleeping(now.AddSeconds(-seconds + part / 2), zone);
-            if (asleep) sleeping += part / 3600;
-            hours += part / 3600 * (asleep ? .5 : 1);
-            seconds -= part;
-        }
-        Energy = Math.Clamp(Energy + sleeping * 15 - (hours - .5 * sleeping) * 4, 0, 100);
-        Last = now;
-        Food = Math.Max(0, Food - hours * 3); Mood = Math.Max(0, Mood - hours);
-        if (Food < 25) Hungry = true;
-    }
+    public void Stroke() { Mood = Math.Min(100, Mood + 1); Bond = Math.Min(100, Bond + 1); Habits.Pats = Math.Min(100, Habits.Pats + 1); }
     public bool Feed()
     {
         if (Food >= 90) return false;
-        Food = Math.Min(100, Food + 22); Mood = Math.Min(100, Mood + 3);
-        if (Food >= 35) Hungry = false;
+        Food = Math.Min(100, Food + 22); Mood = Math.Min(100, Mood + 3); return true;
+    }
+    public static readonly string[] Names = ["米粒", "雪团", "黑糖", "布丁", "栗子", "云朵", "竹笋", "海盐", "芝麻", "小刺", "青豆", "团栗"];
+    public static Care Create(int kind) => new() { Kind = kind, Name = Names[kind], Temper = (Temper)(kind % 6) };
+}
+
+public sealed class Profile
+{
+    public int Version { get; set; } = 1;
+    public int Size { get; set; } = 3;
+    public int Volume { get; set; } = 40;
+    public bool Climb { get; set; } = true;
+    public bool Auto { get; set; } = true;
+    public bool HideFull { get; set; } = true;
+    public bool Pass { get; set; }
+    public List<Care> Pets { get; set; } = [new()];
+    public List<Care> Resting { get; set; } = [];
+    public void Validate()
+    {
+        if (Version != 1 || Size is < 2 or > 5 || Volume is < 0 or > 100 || Pets == null || Resting == null || Pets.Count is < 1 or > 3) throw new InvalidDataException();
+        var ids = new HashSet<Guid>();
+        foreach (var c in Pets.Concat(Resting))
+            if (c == null || c.Id == Guid.Empty || !ids.Add(c.Id) || c.Kind < 0 || c.Kind >= Care.Names.Length || string.IsNullOrWhiteSpace(c.Name) || c.Name.Length > 20 || !Enum.IsDefined(c.Temper) || c.Habits == null || c.Energy is < 0 or > 100 || c.Mood is < 0 or > 100 || c.Food is < 0 or > 100) throw new InvalidDataException();
+    }
+    public bool Change(int index, int kind)
+    {
+        if (index < 0 || index > Pets.Count || index >= 3 || kind < 0 || kind >= Care.Names.Length) return false;
+        var next = Resting.Find(c => c.Kind == kind) ?? Care.Create(kind);
+        Resting.Remove(next);
+        if (index == Pets.Count) Pets.Add(next);
+        else { Resting.Add(Pets[index]); Pets[index] = next; }
         return true;
     }
-    public void Stroke(DateTimeOffset now)
+    public bool Rest(int index)
     {
-        if ((now - StrokeTime).TotalSeconds < 30) return;
-        if (Habits.Enabled) Habits.Pats = Math.Min(100, Habits.Pats + 1);
-        Loneliness -= 15; Excitement += 6;
-        Journal.Record("pet", now.ToLocalTime());
-        Bond = Math.Min(100, Bond + 1); Boredom = 0; StrokeTime = now; Mood = Math.Min(100, Mood + 3);
+        if (Pets.Count <= 1 || index < 0 || index >= Pets.Count) return false;
+        Resting.Add(Pets[index]); Pets.RemoveAt(index); return true;
     }
-}
-public interface IPetStore
-{
-    Task SaveAsync(Care care, Preferences settings, string? action = null);
-    (Care, Preferences) Restore(IClock clock);
 }

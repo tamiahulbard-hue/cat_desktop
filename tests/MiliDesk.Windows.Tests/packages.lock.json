@@ -99,31 +99,10 @@
       "milidesk.windows": {
         "type": "Project",
         "dependencies": {
-          "MiliDesk.Core": "[2.8.0, )",
-          "System.Security.Cryptography.ProtectedData": "[10.0.8, )",
-          "System.Speech": "[10.0.8, )"
+          "MiliDesk.Core": "[3.1.0, )"
         }
-      },
-      "System.Security.Cryptography.ProtectedData": {
-        "type": "CentralTransitive",
-        "requested": "[10.0.8, )",
-        "resolved": "10.0.8",
-        "contentHash": "/ldVgSfImIBp6fLWS7sLH0BnmtFj0ZwGlZo4Xx2q0K3ZhJNDbW45kj2f6zPoC+L+BTINuHdMzTsopuwmkbgcNA=="
-      },
-      "System.Speech": {
-        "type": "CentralTransitive",
-        "requested": "[10.0.8, )",
-        "resolved": "10.0.8",
-        "contentHash": "uxrdoUKw+S1eBo0foyv3pQ13NKV4LhsgaD5FV1zya1JHoi+QveWXt6I5nrLhA4GeheRr+cjLfDy0hx7UXUyHnw=="
       }
     },
-    "net10.0-windows7.0/win-x64": {
-      "System.Speech": {
-        "type": "CentralTransitive",
-        "requested": "[10.0.8, )",
-        "resolved": "10.0.8",
-        "contentHash": "uxrdoUKw+S1eBo0foyv3pQ13NKV4LhsgaD5FV1zya1JHoi+QveWXt6I5nrLhA4GeheRr+cjLfDy0hx7UXUyHnw=="
-      }
-    }
+    "net10.0-windows7.0/win-x64": {}
   }
 }

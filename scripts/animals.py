@@ -81,14 +81,13 @@ def build():
     clips=['idle','walk','sleep','pet','jump','eat','wave','chase','pounce','read','fall','lift','blink','look','shake','bow','nibble','climb','dance','gift','sniff','share','doze','nuzzle','comfort','stretch','knead','nap','sit','curious','listen','groom','pillow','stalk','leap','spar','reel','bunting']
     for j,name in enumerate(['竹笋','海盐','芝麻','小刺','青豆','团栗']):
         spec=dict(format=1,name=name,actions={})
-        with zipfile.ZipFile(root/f'assets/workshop/friend{j+6}.milipack','w') as z:
+        with zipfile.ZipFile(root/f'artifacts/drawing/friend{j+6}.milipack','w') as z:
             def put(path,data):z.writestr(zipfile.ZipInfo(path,(2026,1,1,0,0,0)),data,compress_type=zipfile.ZIP_DEFLATED)
             for a in clips:
                 n=5 if a=='look' else 8
                 frames=[];heads=[]
                 for i in range(n):
                     im,h=draw(j,a,i,n)
-                    if i==0 and a=='idle':im.save(root/f'assets/studio/portrait{j+6}.png')
                     if i==2 and a in clips[:5]:board.alpha_composite(im,(j*96,clips.index(a)*96))
                     file=f'{a}_{i}.png'
                     buf=io.BytesIO();im.save(buf,format='PNG');put(file,buf.getvalue())

@@ -1,0 +1,190 @@
+using MiliDesk.Core;
+using MiliDesk.Windows;
+using MiliDesk.Infrastructure;
+using Microsoft.Win32;
+using System.Diagnostics;
+using System.Media;
+namespace MiliDesk.App;
+
+static class Program
+{
+    [STAThread]
+    static int Main(string[] args)
+    {
+        bool smoke = args.Contains("--smoke");
+        string suffix = smoke ? ".test" : "";
+        using var gate = new Mutex(true, @"Local\MiliDesk.v1" + suffix, out bool first);
+        using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\MiliDesk.show" + suffix);
+        if (!first) { signal.Set(); return 0; }
+        var folder = smoke ? Path.Combine(AppContext.BaseDirectory, "test-" + Guid.NewGuid().ToString("N")) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MiliDesk");
+        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+        Application.EnableVisualStyles();
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+        try
+        {
+            using var session = new Session(new(folder), signal, smoke);
+            Application.Run(session);
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            if (smoke) File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), ex.ToString());
+            else MessageBox.Show("启动或运行失败。请先备份本机 MiliDesk 目录，检查素材和 pets.json。原文件不会自动重置。", "MiliDesk");
+            return 2;
+        }
+    }
+}
+
+internal sealed partial class Session : ApplicationContext
+{
+    readonly ProfileStore store;
+    readonly EventWaitHandle signal;
+    public Profile Data { get; }
+    readonly Probe probe = new();
+    Desktop desktop;
+    readonly List<Actor> actors = [];
+    readonly NotifyIcon tray;
+    readonly Icon icon;
+    readonly System.Windows.Forms.Timer timer = new() { Interval = 16 };
+    readonly Stopwatch time = Stopwatch.StartNew();
+    readonly bool smoke;
+    double last, accum, nextPoll, nextSave = 30, nextMeet = 20;
+    bool hidden, second;
+    ContextMenuStrip? menu;
+    readonly Dictionary<string, SoundPlayer> sounds = [];
+    public Session(ProfileStore store, EventWaitHandle signal, bool smoke)
+    {
+        this.store = store; this.signal = signal; this.smoke = smoke;
+        Data = store.Load(); desktop = probe.Sample();
+        icon = new(Path.Combine(AppContext.BaseDirectory, "assets", "mili.ico"));
+        tray = new() { Icon = icon, Text = "米粒 · 左键找回", Visible = true };
+        tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) Recall(); else if (e.Button == MouseButtons.Right) Menu(actors[0]); };
+        Rebuild();
+        SystemEvents.SessionSwitch += OnSession;
+        timer.Tick += (_, _) => Tick(); timer.Start();
+    }
+    void OnSession(object sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason == SessionSwitchReason.SessionLock) probe.Locked = true;
+        if (e.Reason == SessionSwitchReason.SessionUnlock) probe.Locked = false;
+    }
+    void Rebuild()
+    {
+        foreach (var a in actors) a.Dispose(); actors.Clear();
+        var work = (desktop.Screens.FirstOrDefault(s => s.Primary) ?? desktop.Screens[0]).Work;
+        foreach (var pet in Data.Pets)
+        {
+            double x = pet.X ?? work.L + work.Width * (.72 - actors.Count * .23);
+            actors.Add(new(pet, new(x, pet.X == null ? work.B : pet.Y), this));
+        }
+    }
+    void Recall()
+    {
+        hidden = Data.Pass = false;
+        var s = desktop.Screens.FirstOrDefault(x => x.Primary) ?? desktop.Screens[0];
+        for (int i = 0; i < actors.Count; i++)
+        {
+            var a = actors[i]; Native.Pass(a.Handle, false); a.State = new(s.Work.L + s.Work.Width * (.72 - i * .23), s.Work.B);
+        }
+    }
+    public void Save()
+    {
+        foreach (var a in actors) { a.Pet.X = a.State.X; a.Pet.Y = a.State.Y; }
+        try { store.Save(Data); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            if (smoke) throw;
+            tray.Text = "米粒 · 存档无法写入，请检查目录权限";
+        }
+    }
+    public void Play(string sound)
+    {
+        if (smoke || Data.Volume == 0 || sound is not ("eat" or "land" or "pet")) return;
+        if (!sounds.TryGetValue(sound, out var player))
+        {
+            player = new SoundPlayer(Path.Combine(AppContext.BaseDirectory, "assets", "audio", sound + ".wav")); sounds[sound] = player;
+        }
+        player.Play();
+    }
+    public void Menu(Actor actor)
+    {
+        menu?.Dispose(); menu = new ContextMenuStrip();
+        int index = actors.IndexOf(actor);
+        void Item(string title, Action act) => menu.Items.Add(title, null, (_, _) => act());
+        Item("喂食 · " + actor.Pet.Name, actor.Feed);
+        void Choose(string text, int slot)
+        {
+            var group = new ToolStripMenuItem(text);
+            for (int i = 0; i < Care.Names.Length; i++)
+            {
+                int id = i;
+                group.DropDownItems.Add(Care.Names[id], null, (_, _) => { Save(); Data.Change(slot, id); Rebuild(); Save(); });
+            }
+            menu.Items.Add(group);
+        }
+        Choose("更换宠物", index);
+        if (actors.Count < 3) Choose("添加伙伴", actors.Count);
+        if (actors.Count > 1) Item("送回休息", () => { Save(); Data.Rest(index); Rebuild(); Save(); });
+        Item(hidden ? "显示" : "隐藏", () => hidden = !hidden);
+        Item("退出", ExitThread);
+        menu.Show(Cursor.Position);
+    }
+    void Meet(double now)
+    {
+        if (now < nextMeet || actors.Count < 2 || !Data.Auto) return;
+        nextMeet = now + 24;
+        if (actors.Any(a => a.Held || a.State.Moving || a.Touch != null)) return;
+        var a = actors[0]; var b = actors[1];
+        a.State.Left = a.State.X > b.State.X; b.State.Left = !a.State.Left;
+        a.Touch = "wave"; b.Touch = "curious";
+    }
+    void Tick()
+    {
+        double now = time.Elapsed.TotalSeconds, dt = now - last; last = now;
+        if (signal.WaitOne(0)) { Recall(); second = true; }
+        if (now >= nextPoll) { desktop = probe.Sample(); nextPoll = now + .12; }
+        bool off = hidden || desktop.Locked || desktop.Full && Data.HideFull;
+        if (smoke) { desktop = desktop with { Full = false }; off = hidden || desktop.Locked; }
+        if (off) { foreach (var a in actors) a.Freeze(); timer.Interval = 250; return; }
+        timer.Interval = 16;
+        var p = Native.Cursor;
+        double speed = Math.Sqrt(Math.Pow(p.X - desktop.MouseX, 2) + Math.Pow(p.Y - desktop.MouseY, 2)) / Math.Max(.005, dt);
+        desktop = desktop with { MouseX = p.X, MouseY = p.Y, Full = false };
+        accum = Math.Min(5 * PetEngine.Dt, accum + dt);
+        int steps = (int)(accum / PetEngine.Dt); accum -= steps * PetEngine.Dt;
+        Meet(now);
+        foreach (var a in actors) a.Tick(desktop, steps, speed);
+        if (now >= nextSave) { Save(); nextSave = now + 30; }
+        if (smoke && now > 2.5) Smoke();
+    }
+    void Smoke()
+    {
+        timer.Stop();
+        var a = actors.Single();
+        if (!second || !a.Visible || !tray.Visible || Native.GetForegroundWindow() == a.Handle) throw new Exception("instance/window");
+        bool hit = Native.WindowFromPoint(new() { X = a.Center.X, Y = a.Center.Y }) == a.Handle;
+        if (Native.WindowFromPoint(new() { X = a.Corner.X, Y = a.Corner.Y }) == a.Handle) throw new Exception("corner");
+        Native.Pass(a.Handle, true);
+        if (Native.WindowFromPoint(new() { X = a.Center.X, Y = a.Center.Y }) == a.Handle) throw new Exception("pass");
+        Recall();
+        a.Feed(); Save();
+        if (store.Load().Pets[0].Food <= 70) throw new Exception("save");
+        Data.Change(1, 1); Data.Change(2, 6); Rebuild();
+        foreach (var b in actors) b.Tick(desktop, 1, 0);
+        if (actors.Any(b => !b.Visible)) throw new Exception("multi");
+        foreach (var b in actors) b.Freeze();
+        if (actors.Any(b => b.Visible)) throw new Exception("hide");
+        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $"ok second={second} visible=true inactive=true body={hit} corner=true pass=true feed=true save=true multi=true hide=true");
+        ExitThread();
+    }
+    protected override void ExitThreadCore() { timer.Stop(); Save(); base.ExitThreadCore(); }
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            SystemEvents.SessionSwitch -= OnSession; timer.Dispose(); tray.Visible = false; tray.Dispose(); menu?.Dispose(); icon.Dispose();
+            foreach (var a in actors) a.Dispose(); foreach (var sound in sounds.Values) sound.Dispose();
+        }
+        base.Dispose(disposing);
+    }
+}

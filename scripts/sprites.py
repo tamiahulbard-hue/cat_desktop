@@ -3,7 +3,8 @@ import math, json
 from pathlib import Path
 from PIL import Image, ImageDraw
 root=Path(__file__).resolve().parents[1]
-out=root/'assets/cats/mili'
+out=root/'artifacts/drawing/cat'
+out.mkdir(parents=True,exist_ok=True)
 names="""idle blink walk turn look lift fall land climb vault sleep stretch pet eat lick ball read sad
 yawn rub wash scratch knead belly roll butterfly dream startle peek sniff nuzzle pout tailtap
 pounce chase slide hide jump stumble sit groom nap gift dance wave curious proud""".split()

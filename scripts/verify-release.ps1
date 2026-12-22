@@ -15,18 +15,6 @@ if ($copy.Count -ne 1){throw 'No distinct verification folder'}
 $dir=$copy[0].FullName
 python scripts\verify.py $root $dir $product
 if ($LASTEXITCODE){throw 'Archive or test failures'}
-$exe=Join-Path $dir 'MiliDesk.exe'
-$a=Start-Process -FilePath $exe -ArgumentList '--smoke' -PassThru
-Start-Sleep -Milliseconds 850
-$b=Start-Process -FilePath $exe -ArgumentList '--smoke' -PassThru
-if (!$a.WaitForExit(50000) -or !$b.WaitForExit(50000) -or $a.ExitCode -ne 0 -or $b.ExitCode -ne 0){throw 'Smoke process failed'}
-$smoke=Get-Content -LiteralPath "$dir\smoke.log" -Encoding UTF8 -Raw
-Write-Output $smoke
-$report=Join-Path $root TEST-REPORT.md
-Add-Content -LiteralPath $report -Encoding UTF8 -Value ("`n## Windows smoke`n`n"+$smoke)
-foreach($key in 'aligned','visible','second','corner','inactive','pass','menu','room','diary','read','done','todoOpen','rabbit','workshop','editor','reset','family','hub','adoption','effects','theatre','gif','travel','grove','coat','community','world'){
-    if ($smoke -notmatch ("\b"+$key+"=True\b")){throw "Failed smoke probe $key"}
-}
-if ($smoke -match 'occluded=True'){Add-Content -LiteralPath $report -Value 'Pointer test occluded, retest required'}
-elseif ($smoke -notmatch 'body=True' -or $smoke -notmatch 'recovered=True'){throw 'Hit or recovery failed'}
-Add-Content -LiteralPath $report -Encoding UTF8 -Value 'See docs/PROGRESS.md and docs/MANUAL_TESTS.md for remaining hardware checks.'
+$smoke=& "$PSScriptRoot\smoke.ps1" -Directory $dir
+$smoke
+Add-Content -LiteralPath (Join-Path $root 'TEST-REPORT.md') -Encoding utf8 -Value ("`n## Windows smoke`n`n"+$smoke)

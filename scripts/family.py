@@ -5,7 +5,7 @@ def build():
     sheet=Image.new('RGBA',(96*5,96*4),'#FFEBCB')
     for j,(name,base,accent) in enumerate([('黑糖','#454057','#776B90'),('布丁','#EE984B','#F7C585'),('栗子','#D0916A','#F5CB92'),('云朵','#FFF7EA','#C8D7E9')]):
         spec=dict(format=1,name=name,actions={})
-        with zipfile.ZipFile(root/f'assets/workshop/friend{j+2}.milipack','w') as z:
+        with zipfile.ZipFile(root/f'artifacts/drawing/friend{j+2}.milipack','w') as z:
             def put(path,data):z.writestr(zipfile.ZipInfo(path,(2026,1,1,0,0,0)),data,compress_type=zipfile.ZIP_DEFLATED)
             for a in names:
                 frames=[];heads=[]
