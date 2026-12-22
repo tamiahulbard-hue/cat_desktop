@@ -2,6 +2,7 @@ namespace MiliDesk.Core;
 
 public sealed partial class Care
 {
+    public Dictionary<Guid, int> Friends { get; set; } = [];
     public int? LegacyId { get; set; }
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "米粒";
@@ -37,7 +38,7 @@ public sealed class Profile
         if (Version != 1 || Size is < 2 or > 5 || Volume is < 0 or > 100 || Pets == null || Resting == null || Pets.Count is < 1 or > 3) throw new InvalidDataException();
         var ids = new HashSet<Guid>();
         foreach (var c in Pets.Concat(Resting))
-            if (c == null || c.Id == Guid.Empty || !ids.Add(c.Id) || c.Kind < 0 || c.Kind >= Care.Names.Length || string.IsNullOrWhiteSpace(c.Name) || c.Name.Length > 20 || !Enum.IsDefined(c.Temper) || c.Habits == null || c.Energy is < 0 or > 100 || c.Mood is < 0 or > 100 || c.Food is < 0 or > 100) throw new InvalidDataException();
+            if (c == null || c.Id == Guid.Empty || !ids.Add(c.Id) || c.Kind < 0 || c.Kind >= Care.Names.Length || string.IsNullOrWhiteSpace(c.Name) || c.Name.Length > 20 || !Enum.IsDefined(c.Temper) || c.Friends == null || c.Friends.Values.Any(v => v is < 0 or > 100) || c.Habits == null || c.Energy is < 0 or > 100 || c.Mood is < 0 or > 100 || c.Food is < 0 or > 100) throw new InvalidDataException();
     }
     public bool Change(int index, int kind)
     {

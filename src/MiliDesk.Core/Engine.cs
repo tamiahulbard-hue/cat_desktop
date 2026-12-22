@@ -17,7 +17,7 @@ public struct Motion(double x, double y)
     public string? Sound;
     public bool Moving => JumpTime > 0 || SlideSpeed > 0 || Walking || Pose is "lift" or "fall" or "land" or "climb" or "vault";
 }
-public record Input(bool Drag = false, double X = 0, double Y = 0, string? Touch = null, bool Night = false, bool Pause = false, int Size = 3, bool Auto = true, bool Climb = true, Care? Needs = null, double PointerSpeed = 0, int Hour = -1);
+public record Input(bool Drag = false, double X = 0, double Y = 0, string? Touch = null, bool Night = false, bool Pause = false, int Size = 3, bool Auto = true, bool Climb = true, Care? Needs = null, double PointerSpeed = 0, int Hour = -1, SocialStep? Social = null);
 public static class Schedule
 {
     public static bool Asleep(TimeOnly time, TimeOnly start, TimeOnly end) => start != end && time.IsBetween(start, end);
@@ -196,6 +196,18 @@ public sealed class PetEngine(IRandomSource random)
         }
         if (input.Pause || !input.Auto) { m.Walking = false; return Pose("idle"); }
         if (m.Anchor is Platform platform) { lo = platform.Area.L + b; hi = platform.Area.R - b; }
+        if (input.Social is { } cue && m.Anchor == null)
+        {
+            m.Walking = m.Following = m.EdgeVisit = false; m.Wait = 5; m.Cool = 6;
+            double distance = Math.Clamp(cue.Target, lo, hi) - m.X;
+            if (Math.Abs(distance) > 1)
+            {
+                double travel = Math.Min(Math.Abs(distance), dt * dpi * 90);
+                m.X += Math.Sign(distance) * travel; m.Stride += travel / dpi; m.Left = distance < 0;
+                return Pose("walk");
+            }
+            m.Left = cue.Left; return Pose(cue.Pose);
+        }
         double dx = d.MouseX - m.X, dy = d.MouseY - m.Y + 22 * k;
         if (input.Needs is { } pet)
         {

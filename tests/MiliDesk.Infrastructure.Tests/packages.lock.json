@@ -99,7 +99,7 @@
       "milidesk.infrastructure": {
         "type": "Project",
         "dependencies": {
-          "MiliDesk.Core": "[3.7.0, )"
+          "MiliDesk.Core": "[3.8.0, )"
         }
       }
     },

@@ -9,6 +9,7 @@ internal sealed class Actor : Form
     private Motion state;
     public ref Motion State => ref state;
     public string? Touch;
+    public SocialStep? Social;
     public bool Held => grab != null;
     readonly PetEngine engine = new(new Seeded(Random.Shared.Next()));
     readonly Session owner;
@@ -67,7 +68,7 @@ internal sealed class Actor : Form
     public Point Corner => new(at.X + 1, at.Y + 1);
     public void Freeze()
     {
-        Capture = false; grab = null; drag = false; Touch = null; State.Interrupt();
+        Capture = false; grab = null; drag = false; Touch = null; Social = null; State.Interrupt();
         if (Visible) Hide();
     }
     public void Tick(Desktop desk, int steps, double speed)
@@ -84,7 +85,7 @@ internal sealed class Actor : Form
         int hour = DateTime.Now.Hour;
         for (int j = 0; j < steps; j++)
         {
-            State = engine.Step(State, new(drag, cursor.X + (24 - gx) * k, cursor.Y + (44 - gy) * k, Touch, Night: cfg.Auto && !drag && Touch == null && Pet.Bedtime(hour), Size: cfg.Size, Auto: cfg.Auto, Climb: cfg.Climb, Needs: Pet, PointerSpeed: speed, Hour: hour), desk);
+            State = engine.Step(State, new(drag, cursor.X + (24 - gx) * k, cursor.Y + (44 - gy) * k, Touch, Night: cfg.Auto && !drag && Touch == null && Pet.Bedtime(hour), Size: cfg.Size, Auto: cfg.Auto, Climb: cfg.Climb, Needs: Pet, PointerSpeed: speed, Hour: hour, Social: Social), desk);
             if (State.Sound is string sound) { if (sound == Touch) Touch = null; owner.Play(sound); }
         }
         Draw(desk);

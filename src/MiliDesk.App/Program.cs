@@ -49,7 +49,7 @@ internal sealed partial class Session : ApplicationContext
     readonly System.Windows.Forms.Timer timer = new() { Interval = 16 };
     readonly Stopwatch time = Stopwatch.StartNew();
     readonly bool smoke;
-    double last, accum, nextPoll, nextSave = 30, nextMeet = 20;
+    double last, accum, nextPoll, nextSave = 30;
     bool hidden, second;
     ContextMenuStrip? menu;
     readonly Dictionary<string, SoundPlayer> sounds = [];
@@ -71,6 +71,7 @@ internal sealed partial class Session : ApplicationContext
     }
     void Rebuild()
     {
+        meeting.Cancel(time.Elapsed.TotalSeconds);
         foreach (var a in actors) a.Dispose(); actors.Clear();
         var work = (desktop.Screens.FirstOrDefault(s => s.Primary) ?? desktop.Screens[0]).Work;
         foreach (var pet in Data.Pets)
@@ -81,6 +82,7 @@ internal sealed partial class Session : ApplicationContext
     }
     void Recall()
     {
+        meeting.Cancel(time.Elapsed.TotalSeconds);
         hidden = Data.Pass = false;
         var s = desktop.Screens.FirstOrDefault(x => x.Primary) ?? desktop.Screens[0];
         for (int i = 0; i < actors.Count; i++)
@@ -148,14 +150,14 @@ internal sealed partial class Session : ApplicationContext
         Item("退出", ExitThread);
         menu.Show(Cursor.Position);
     }
+    readonly Meeting meeting = new();
     void Meet(double now)
     {
-        if (now < nextMeet || actors.Count < 2 || !Data.Auto) return;
-        nextMeet = now + 24;
-        if (actors.Any(a => a.Held || a.State.Moving || a.Touch != null || a.State.Scene != null || a.State.Sleeping || a.State.Interacting)) return;
-        var a = actors[0]; var b = actors[1];
-        a.State.Left = a.State.X > b.State.X; b.State.Left = !a.State.Left;
-        a.Touch = "wave"; b.Touch = "curious";
+        if (actors.Count < 2) return;
+        int hour = DateTime.Now.Hour;
+        var group = actors.Select(a => new Participant(a.Pet, a.State, a.Held || a.Touch != null || a.Pet.Bedtime(hour))).ToArray();
+        var steps = meeting.Update(group, desktop, Data.Size, now, Data.Auto && menu?.Visible != true);
+        foreach (var a in actors) a.Social = steps.GetValueOrDefault(a.Pet.Id);
     }
     void Tick()
     {
@@ -164,7 +166,7 @@ internal sealed partial class Session : ApplicationContext
         if (now >= nextPoll) { desktop = probe.Sample(); nextPoll = now + .12; }
         bool off = hidden || desktop.Locked || desktop.Full && Data.HideFull;
         if (smoke) { desktop = desktop with { Full = false }; off = hidden || desktop.Locked; }
-        if (off) { foreach (var a in actors) a.Freeze(); timer.Interval = 250; return; }
+        if (off) { meeting.Cancel(now); foreach (var a in actors) a.Freeze(); timer.Interval = 250; return; }
         timer.Interval = 16;
         var p = Native.Cursor;
         double speed = Math.Sqrt(Math.Pow(p.X - desktop.MouseX, 2) + Math.Pow(p.Y - desktop.MouseY, 2)) / Math.Max(.005, dt);
