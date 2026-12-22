@@ -49,6 +49,8 @@ public sealed class PetEngine(IRandomSource random)
         if (input.Drag || input.Touch != null || input.Pause || (!input.Auto && m.Scene != "meal") || d.Locked || d.Full ||
             (input.Night && m.Scene != "bedtime") || (!input.Night && m.Scene == "bedtime")) m.Interrupt();
         if (d.Locked || d.Full) return m;
+        if (input.Drag || input.Touch != null) input.Needs?.Wake();
+        input.Needs?.Live(dt, m.Pose, m.Moving);
         var screen = d.Nearest(input.Drag ? input.X : m.X, input.Drag ? input.Y : m.Y);
         var w = screen.Work;
         double dpi = screen.Dpi, k = Pixels(screen, input.Size), h = 44 * k, b = 24 * k;
@@ -168,7 +170,7 @@ public sealed class PetEngine(IRandomSource random)
             m.Interrupt();
         }
         if (m.Interacting && m.Hold > 0) return m;
-        if (m.Hold > 0 && m.Pose is not ("lick" or "ball" or "butterfly") && (m.Pose != "nap" || d.Idle >= 90)) return m;
+        if (m.Hold > 0 && !input.Night) return m;
         if (input.Night && m.Side == 0)
         {
             m.Walking = false;
@@ -259,7 +261,7 @@ public sealed class PetEngine(IRandomSource random)
                     m.Following = m.Walking = true; m.Left = m.Target < m.X;
                 }
             }
-            return Pose("look");
+            if (input.Needs == null || m.Near < 5 || input.PointerSpeed > 25) return Pose("look");
         }
         if (m.Hold > 0 && d.Idle >= 90) return m;
         if (m.Wait <= 0)
@@ -279,9 +281,9 @@ public sealed class PetEngine(IRandomSource random)
                 }
             }
             if (m.Anchor != null && random.Next(0, 4) == 0) return Pose("peek", 1);
-            if (input.Needs != null && (d.Idle >= 90 || random.Next(0, 100) < 42))
+            if (input.Needs is { Quiet: <= 0 } && random.Next(0, 100) < (d.Idle >= 90 ? 76 : 52))
             {
-                string activity = input.Needs.Pastime(random.Next(0, 100), m.Anchor != null, input.Hour);
+                string activity = input.Needs.Activity(random.Next(0, 100), m.Anchor != null, input.Hour);
                 if (Scenes.Steps.ContainsKey(activity)) return BeginScene(activity);
                 if (activity == "slide" && m.Anchor is { } perch)
                 {
@@ -296,7 +298,7 @@ public sealed class PetEngine(IRandomSource random)
                 }
                 return Pose(activity, activity == "nap" ? 4 : .96);
             }
-            if (d.Idle >= 90 && random.Next(0, 3) != 0) return Pose(new[] { "ball", "lick", "stretch" }[random.Next(0, 3)], 1.15);
+            if (input.Needs == null && d.Idle >= 90 && random.Next(0, 3) != 0) return Pose(new[] { "ball", "lick", "stretch" }[random.Next(0, 3)], 1.15);
             m.EdgeVisit = input.Needs != null && m.Anchor == null && random.Next(0, 20) == 0;
             m.Target = m.EdgeVisit ? (m.X > (lo + hi) / 2 ? hi : lo) : lo + (hi - lo) * random.Next(0, 101) / 100;
             if (!m.EdgeVisit && m.Anchor == null && input.Needs?.Habits is { Enabled: true, Drops: >= 3 } habits && random.Next(0, 100) < 55)

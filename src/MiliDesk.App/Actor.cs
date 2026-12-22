@@ -78,9 +78,10 @@ internal sealed class Actor : Form
             Touch = null;
         }
         var k = PetEngine.Pixels(desk.Nearest(cursor.X, cursor.Y), cfg.Size);
+        int hour = DateTime.Now.Hour;
         for (int j = 0; j < steps; j++)
         {
-            State = engine.Step(State, new(drag, cursor.X + (24 - gx) * k, cursor.Y + (44 - gy) * k, Touch, Size: cfg.Size, Auto: cfg.Auto, Climb: cfg.Climb, Needs: Pet, PointerSpeed: speed, Hour: DateTime.Now.Hour), desk);
+            State = engine.Step(State, new(drag, cursor.X + (24 - gx) * k, cursor.Y + (44 - gy) * k, Touch, Night: cfg.Auto && !drag && Touch == null && Pet.Bedtime(hour), Size: cfg.Size, Auto: cfg.Auto, Climb: cfg.Climb, Needs: Pet, PointerSpeed: speed, Hour: hour), desk);
             if (State.Sound is string sound) { if (sound == Touch) Touch = null; owner.Play(sound); }
         }
         Draw(desk);

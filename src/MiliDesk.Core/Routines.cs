@@ -57,6 +57,10 @@ public static class Scenes
         ["ambush"] = ["listen", "crouch", "wiggle", "pounce", "proud"],
         ["miss"] = ["stumble", "backlook", "fluff"],
         ["beg"] = ["sniff", "beg", "nibble"],
-        ["bedtime"] = ["pillow", "curl", "doze"]
+        ["bedtime"] = ["yawn", "turn", "pillow", "curl", "doze"],
+        ["napCycle"] = ["yawn", "sit", "curl", "nap", "doze", "stretch", "lick"],
+        ["snuggle"] = ["look", "sniff", "bunting", "nuzzle", "sit"],
+        ["watch"] = ["listen", "curious", "peek", "backlook"],
+        ["washCycle"] = ["lick", "wash", "groom", "stretch"]
     };
 }

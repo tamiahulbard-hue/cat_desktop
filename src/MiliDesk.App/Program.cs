@@ -152,7 +152,7 @@ internal sealed partial class Session : ApplicationContext
     {
         if (now < nextMeet || actors.Count < 2 || !Data.Auto) return;
         nextMeet = now + 24;
-        if (actors.Any(a => a.Held || a.State.Moving || a.Touch != null)) return;
+        if (actors.Any(a => a.Held || a.State.Moving || a.Touch != null || a.State.Scene != null || a.State.Sleeping || a.State.Interacting)) return;
         var a = actors[0]; var b = actors[1];
         a.State.Left = a.State.X > b.State.X; b.State.Left = !a.State.Left;
         a.Touch = "wave"; b.Touch = "curious";
