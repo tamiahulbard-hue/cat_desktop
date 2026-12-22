@@ -7,7 +7,12 @@ public sealed class ProfileStore(string folder)
     public string FilePath { get; } = Path.Combine(folder, "pets.json");
     public Profile Load()
     {
-        if (!File.Exists(FilePath)) return new Profile();
+        if (!File.Exists(FilePath))
+        {
+            if (File.Exists(FilePath + ".bak")) throw new InvalidDataException("请先恢复备份");
+            return Legacy.Import(Path.Combine(Path.GetDirectoryName(FilePath)!, "mili.db"));
+        }
+        if (File.GetAttributes(FilePath).HasFlag(FileAttributes.ReadOnly)) throw new IOException("存档只读");
         if (new FileInfo(FilePath).Length > 4_194_304) throw new InvalidDataException();
         var data = JsonSerializer.Deserialize<Profile>(File.ReadAllBytes(FilePath)) ?? throw new InvalidDataException();
         data.Validate(); return data;

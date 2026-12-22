@@ -2,6 +2,7 @@ namespace MiliDesk.Core;
 
 public sealed partial class Care
 {
+    public int? LegacyId { get; set; }
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "米粒";
     public int Kind { get; set; }
@@ -45,6 +46,14 @@ public sealed class Profile
         Resting.Remove(next);
         if (index == Pets.Count) Pets.Add(next);
         else { Resting.Add(Pets[index]); Pets[index] = next; }
+        return true;
+    }
+    public bool Invite(int index, Guid id)
+    {
+        var c = Resting.Find(p => p.Id == id);
+        if (c == null || index < 0 || index > Pets.Count || index >= 3) return false;
+        Resting.Remove(c);
+        if (index == Pets.Count) Pets.Add(c); else { Resting.Add(Pets[index]); Pets[index] = c; }
         return true;
     }
     public bool Rest(int index)

@@ -102,7 +102,11 @@ internal sealed partial class Session : ApplicationContext
         if (smoke || Data.Volume == 0 || sound is not ("eat" or "land" or "pet")) return;
         if (!sounds.TryGetValue(sound, out var player))
         {
-            player = new SoundPlayer(Path.Combine(AppContext.BaseDirectory, "assets", "audio", sound + ".wav")); sounds[sound] = player;
+            var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "assets", "audio", sound + ".wav"));
+            // All three bundled sounds use our own 16-bit mono PCM writer.
+            for (int i = 44; i + 1 < bytes.Length; i += 2)
+                BitConverter.TryWriteBytes(bytes.AsSpan(i, 2), (short)(BitConverter.ToInt16(bytes, i) * Data.Volume / 100));
+            player = new SoundPlayer(new MemoryStream(bytes, false)); sounds[sound] = player;
         }
         player.Play();
     }
@@ -120,11 +124,25 @@ internal sealed partial class Session : ApplicationContext
                 int id = i;
                 group.DropDownItems.Add(Care.Names[id], null, (_, _) => { Save(); Data.Change(slot, id); Rebuild(); Save(); });
             }
+            if (Data.Resting.Count > 0)
+            {
+                var resting = new ToolStripMenuItem("休息中的伙伴");
+                foreach (var saved in Data.Resting)
+                    resting.DropDownItems.Add(saved.Name + " · " + Care.Names[saved.Kind], null, (_, _) => { Save(); if (Data.Invite(slot, saved.Id)) { Rebuild(); Save(); } });
+                group.DropDownItems.Insert(0, resting);
+            }
             menu.Items.Add(group);
         }
         Choose("更换宠物", index);
         if (actors.Count < 3) Choose("添加伙伴", actors.Count);
         if (actors.Count > 1) Item("送回休息", () => { Save(); Data.Rest(index); Rebuild(); Save(); });
+        var sizes = new ToolStripMenuItem("宠物大小");
+        foreach (int k in new[] { 2, 3, 4, 5 })
+        {
+            var item = new ToolStripMenuItem(new[] { "小", "中", "大", "特大" }[k - 2]) { Checked = Data.Size == k };
+            item.Click += (_, _) => { Data.Size = k; Save(); }; sizes.DropDownItems.Add(item);
+        }
+        menu.Items.Add(sizes); Item("设置", () => Settings(actor));
         Item(hidden ? "显示" : "隐藏", () => hidden = !hidden);
         Item("退出", ExitThread);
         menu.Show(Cursor.Position);
@@ -167,6 +185,8 @@ internal sealed partial class Session : ApplicationContext
         Native.Pass(a.Handle, true);
         if (Native.WindowFromPoint(new() { X = a.Center.X, Y = a.Center.Y }) == a.Handle) throw new Exception("pass");
         Recall();
+        Settings(a);
+        if (store.Load().Pets[0].Name != "星星") throw new Exception("settings");
         a.Feed(); Save();
         if (store.Load().Pets[0].Food <= 70) throw new Exception("save");
         Data.Change(1, 1); Data.Change(2, 6); Rebuild();
@@ -174,7 +194,7 @@ internal sealed partial class Session : ApplicationContext
         if (actors.Any(b => !b.Visible)) throw new Exception("multi");
         foreach (var b in actors) b.Freeze();
         if (actors.Any(b => b.Visible)) throw new Exception("hide");
-        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $"ok second={second} visible=true inactive=true body={hit} corner=true pass=true feed=true save=true multi=true hide=true");
+        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $"ok settings=true second={second} visible=true inactive=true body={hit} corner=true pass=true feed=true save=true multi=true hide=true");
         ExitThread();
     }
     protected override void ExitThreadCore() { timer.Stop(); Save(); base.ExitThreadCore(); }
