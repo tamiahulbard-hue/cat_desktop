@@ -33,8 +33,9 @@ public class Page
     public int Climb { get; set; }
     public int Minutes { get; set; }
     public int Play { get; set; }
-    public string Entry(string name)
+    public string Entry(string name, bool english = false)
     {
+        if (english) return $"{name}'s day\n{Minutes} focus minutes · {Feed} meals · {Play} games · {Stroke} pats · {Climb} climbs";
         string start = Minutes > 0 ? $"今天陪你专注了 {Minutes} 分钟。" : "今天的时间过得慢悠悠的。";
         string food = Feed > 0 ? $"吃了 {Feed} 顿点心。" : "";
         string play = Play > 0 ? $"一起玩了 {Play} 次。" : "";

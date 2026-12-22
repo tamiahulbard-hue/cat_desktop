@@ -25,10 +25,10 @@
      </Border>
      <ControlTemplate.Triggers>
       <Trigger Property="IsSelected" Value="True">
-       <Setter TargetName="Pill" Property="Background" Value="#386D65"/>
-       <Setter Property="Foreground" Value="White"/>
+       <Setter TargetName="Pill" Property="Background" Value="#AFCB9B"/>
+       <Setter Property="Foreground" Value="#513D32"/>
       </Trigger>
-      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Pill" Property="BorderBrush" Value="#EF9559"/></Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Pill" Property="BorderBrush" Value="#F5A65B"/></Trigger>
      </ControlTemplate.Triggers>
     </ControlTemplate>
    </Setter.Value>

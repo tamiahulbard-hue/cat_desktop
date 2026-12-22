@@ -24,12 +24,13 @@ public sealed partial class Pet
     bool night, focus = false, auto = true, climb = true;
     Dictionary<string, Action> Options()
     {
+        if (onboarding != null) return new() { [english ? "Choose a companion" : "选择伙伴"] = () => onboarding?.Activate(), ["退出"] = Exit };
         Dictionary<string, Action> items = new()
         {
-            [english ? model.Caption : $"{prefs.Name}   心情 {cat.Mood:F0}   饱腹 {cat.Food:F0}"] = () => Open(1),
+            [english ? model.Caption : $"{prefs.Name}   心情 {cat.Mood:F0}   饱腹 {cat.Food:F0}"] = () => Open(4),
             [wand ? "收起逗猫棒" : "逗猫棒"] = () => { wand = !wand; Wake(); Say(wand ? "在我附近移动鼠标，右键可以收起逗猫棒" : "下次再玩吧！"); },
-            [english?"Family":"伙伴家庭"]=FamilyMenu,
-            [english?"Toys and boundaries":"玩具与禁入区"] = Playground,
+            [english ? "Family" : "伙伴家庭"] = FamilyMenu,
+            [english ? "Toys and boundaries" : "玩具与禁入区"] = Playground,
             ["米粒的小屋"] = EnterRoom,
             ["创意工坊"] = () => { Open(3); Workshop(); },
             ["聊天"] = () => Open(0),
@@ -76,12 +77,12 @@ public sealed partial class Pet
         desktop = SampleDesktop();
         var s = desktop.Screens.FirstOrDefault(s => s.Primary) ?? desktop.Screens[0];
         scale = PetEngine.Pixels(s, size);
-        motion = new(s.Work.R - 46 * scale, s.Work.B);
+        motion = Exclusion.Avoid(new(s.Work.R - 46 * scale, s.Work.B), desktop, size, prefs.KeepClear);
         Draw();
     }
     void Draw()
     {
-        if(motion.NoSpace){Hide();return;}
+        if (motion.NoSpace) { Hide(); return; }
         int k = PetEngine.Pixels(desktop.Nearest(motion.X, motion.Y), size);
         int x = (int)Math.Round(motion.X) - 24 * k, y = (int)Math.Round(motion.Y) - 44 * k;
         if (left != x || top != y || scale != k)
@@ -111,9 +112,12 @@ public sealed partial class Pet
                 string reaction = cat.React(area, taps);
                 if (reaction == "pet") Stroke(); else { Wake(); touch = reaction; }
             }
-            else if (grab != null) { drag = true; UpdatePet(PetEngine.Dt);
-                var work=desktop.Nearest(p.X,p.Y).Work;
-                cat.Habits.Place((p.X-work.L)/(double)Math.Max(1,work.Width)); }
+            else if (grab != null)
+            {
+                drag = true; UpdatePet(PetEngine.Dt);
+                var work = desktop.Nearest(p.X, p.Y).Work;
+                cat.Habits.Place((p.X - work.L) / (double)Math.Max(1, work.Width));
+            }
             ReleaseMouseCapture();
         };
         LostMouseCapture += (_, _) => { grab = null; drag = false; };
@@ -145,14 +149,15 @@ public sealed partial class Pet
         if (!toy.IsVisible) toy.Show();
         Native.Place(new System.Windows.Interop.WindowInteropHelper(toy).Handle, p.X + 3, p.Y + 3, (int)(36 * desktop.Nearest(p.X, p.Y).Dpi));
     }
-    void RecordPlay(){
-        var t=clock.UtcNow.ToLocalTime();
-        var prior=cat.Journal.LastPlay;cat.Journal.Record("play",t);
-        if(prior!=cat.Journal.LastPlay)cat.Habits.Learn(t,false);
+    void RecordPlay()
+    {
+        var t = clock.UtcNow.ToLocalTime();
+        var prior = cat.Journal.LastPlay; cat.Journal.Record("play", t);
+        if (prior != cat.Journal.LastPlay) cat.Habits.Learn(t, false);
     }
     void UpdatePet(double elapsed)
     {
-        UpdateProp(elapsed);StepBuddies(elapsed);
+        UpdateProp(elapsed); StepBuddies(elapsed);
         if (desktop.Full || desktop.Locked || hidden)
         {
             motion.Interrupt(); toy?.Hide(); if (IsMouseCaptured) ReleaseMouseCapture();
@@ -171,10 +176,10 @@ public sealed partial class Pet
         while (accum >= PetEngine.Dt)
         {
             var prior = motion.Pose;
-            motion = engine.Step(motion, new(drag, x, y, touch, night, focus, paused, size, auto && !inside, climb, cat, wand && !inside, speed, DateTime.Now.Hour, carrying ? null : prop, weather?.Rain>=60, prefs.KeepClear), desktop);
+            motion = engine.Step(motion, new(drag, x, y, touch, night, focus, paused, size, auto && !inside, climb, cat, wand && !inside, speed, DateTime.Now.Hour, carrying ? null : prop, weather?.Rain >= 60, prefs.KeepClear), desktop);
             if (prior == "vault" && motion.Pose == "idle") cat.Journal.Record("climb", clock.UtcNow.ToLocalTime());
             if (prior != motion.Pose && motion.Pose == "chase" && wand) RecordPlay();
-            if(motion.Sound=="toy"){RecordPlay();if(prop?.Kind==ToyKind.Treat) { Feed(); RemoveProp(); }}
+            if (motion.Sound == "toy") { RecordPlay(); if (prop?.Kind == ToyKind.Treat) { Feed(); RemoveProp(); } }
             if (motion.Sound != null) { Play(motion.Sound); if (motion.Sound == touch) touch = null; }
             accum -= PetEngine.Dt;
         }
@@ -184,7 +189,7 @@ public sealed partial class Pet
     {
         Recall();
         if (cat.X is double x && desktop.Screens.Any(s => s.Id == cat.Monitor)) motion = new(x, cat.Y);
-        last = settled = clock.Seconds;RebuildBuddies();
+        last = settled = clock.Seconds; RebuildBuddies();
         if (prefs.First)
         {
             if (!prefs.Still)
@@ -197,7 +202,8 @@ public sealed partial class Pet
                 move.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, rise);
                 motion.Pose = "blink"; motion.Hold = .33;
             }
-            prefs.First = false; Say("摸摸我，右键可以聊天和开番茄钟"); Save();
+            if (!smoke) Dispatcher.BeginInvoke(new Action(() => { if (!exiting) Welcome(); }));
+            else prefs.First = false;
         }
         timer.Tick += (_, _) =>
         {
@@ -207,13 +213,13 @@ public sealed partial class Pet
             night = prefs.Sleeping(clock.UtcNow, clock.Zone);
             Pulse(now);
             UpdatePet(elapsed > 1 ? PetEngine.Dt : elapsed);
-            timer.Interval = TimeSpan.FromMilliseconds(!IsVisible && !inside ? 250 : wand || drag || motion.Moving || prop is {Kind:ToyKind.Yarn} ball && Math.Abs(ball.Vx)+Math.Abs(ball.Vy)>2 ? 16 : 75);
+            timer.Interval = TimeSpan.FromMilliseconds(!IsVisible && !inside ? 250 : wand || drag || motion.Moving || prop is { Kind: ToyKind.Yarn } ball && Math.Abs(ball.Vx) + Math.Abs(ball.Vy) > 2 ? 16 : 75);
         };
         timer.Interval = TimeSpan.FromMilliseconds(50); timer.Start();
     }
     void Finish()
     {
-        ClearBuddies();RemoveProp();toy?.Close(); CloseData();
+        ClearBuddies(); RemoveProp(); toy?.Close(); CloseData();
         SystemEvents.SessionSwitch -= Session;
         SystemEvents.DisplaySettingsChanged -= Display;
         SystemEvents.PowerModeChanged -= Power;
@@ -229,7 +235,7 @@ public sealed partial class Pet
         var panel = new System.Windows.Controls.StackPanel(); panel.Children.Add(list); panel.Children.Add(grid);
         var window = new Window { Content = panel, SizeToContent = SizeToContent.WidthAndHeight, Title = "动作与脚点" };
         var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
-        t.Tick += (_, _) => { var a = actions[(string)list.SelectedItem]; img.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri(System.IO.Path.Combine(Cats, a.Frames[a.Frame(Environment.TickCount64 % a.DurationMs.Sum())]))); };
+        t.Tick += (_, _) => { var a = actions[(string)list.SelectedItem]; img.Source = FrameSource(null, a.Frames[a.Frame(Environment.TickCount64 % a.DurationMs.Sum())]); };
         window.Closed += (_, _) => t.Stop(); window.Show(); t.Start();
     }
 #endif

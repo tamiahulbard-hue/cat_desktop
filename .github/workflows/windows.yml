@@ -1,4 +1,4 @@
-﻿name: Windows
+name: Windows
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -18,5 +18,6 @@ jobs:
           name: windows-x64
           path: |
             artifacts/MiliDesk-win-x64.zip*
+            artifacts/MiliDesk-Setup.exe*
             artifacts/tests/*.trx
           if-no-files-found: error

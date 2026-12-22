@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using MiliDesk.Core;
 namespace MiliDesk.Infrastructure;
 
-public record PackInfo(int Format, string Name, string? Greeting, string? Personality, Dictionary<string, Clip>? Actions, string? Furniture, string? Accessory, Temper? Behavior=null);
+public record PackInfo(int Format, string Name, string? Greeting, string? Personality, Dictionary<string, Clip>? Actions, string? Furniture, string? Accessory, Temper? Behavior = null);
 public record Clip(string[] Frames, int[] DurationMs, bool Loop, int[][]? Heads = null);
 public sealed class ResourcePack
 {
@@ -19,18 +19,20 @@ public sealed class ResourcePack
         using var archive = new ZipArchive(new MemoryStream(data), ZipArchiveMode.Read);
         return new ResourcePack(archive, basis);
     }
-    public static byte[] Export(PackInfo info,IReadOnlyDictionary<string,byte[]> images,IReadOnlyDictionary<string,ActionSet> basis)
+    public static byte[] Export(PackInfo info, IReadOnlyDictionary<string, byte[]> images, IReadOnlyDictionary<string, ActionSet> basis)
     {
-        using var buffer=new MemoryStream();
-        using(var zip=new ZipArchive(buffer,ZipArchiveMode.Create,true)){
-            void Put(string file,byte[] data){
-                using var stream=zip.CreateEntry(file).Open();stream.Write(data);
+        using var buffer = new MemoryStream();
+        using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, true))
+        {
+            void Put(string file, byte[] data)
+            {
+                using var stream = zip.CreateEntry(file).Open(); stream.Write(data);
             }
-            Put("pack.json",JsonSerializer.SerializeToUtf8Bytes(info,JsonSerializerOptions.Web));
-            foreach(var image in images)Put(image.Key,image.Value);
+            Put("pack.json", JsonSerializer.SerializeToUtf8Bytes(info, JsonSerializerOptions.Web));
+            foreach (var image in images) Put(image.Key, image.Value);
         }
-        var result=buffer.ToArray();
-        Read(result,basis);
+        var result = buffer.ToArray();
+        Read(result, basis);
         return result;
     }
     static byte[] Bytes(ZipArchiveEntry entry, int limit)
@@ -51,7 +53,7 @@ public sealed class ResourcePack
         var json = archive.GetEntry("pack.json") ?? throw new InvalidDataException();
         Info = JsonSerializer.Deserialize<PackInfo>(Bytes(json, 262144), JsonSerializerOptions.Web) ?? throw new InvalidDataException();
         Check(Info.Format == 1 && Info.Name is { Length: > 0 and <= 28 } && !Info.Name.Any(char.IsControl));
-        Check(Info.Behavior==null||Enum.IsDefined(Info.Behavior.Value));
+        Check(Info.Behavior == null || Enum.IsDefined(Info.Behavior.Value));
         Check(Info.Personality == null || Models.Personas.ContainsKey(Info.Personality));
         Check(Info.Greeting == null || Info.Greeting.Length <= 120 && !Info.Greeting.Any(char.IsControl));
         void Image(string id, int width, int height)

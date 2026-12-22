@@ -18,14 +18,14 @@ public sealed partial class Pet
     {
         if (!studio.TryGetValue(id, out var b))
         {
-            b = new BitmapImage(new Uri(Path.Combine(Assets, "studio", id + ".png"))); b.Freeze(); studio[id] = b;
+            b = DecodeFile(Path.Combine(Assets, "studio", id + ".png")); studio[id] = b;
         }
         return b;
     }
-    ImageSource Decorate(BitmapSource face, ActionSet action, int i,Care? owner=null,Skin? style=null)
+    ImageSource Decorate(BitmapSource face, ActionSet action, int i, Care? owner = null, Skin? style = null)
     {
-        int outfit = (owner??cat).Home.Costume;
-        if(owner==null)style=skin;
+        int outfit = (owner ?? cat).Home.Costume;
+        if (owner == null) style = skin;
         var accessory = style?.Data.Info.Accessory;
         if ((outfit <= 0 && accessory == null) || outfit > 8 || action.Id == "roll") return face;
         var pos = action.Heads[i];
@@ -51,7 +51,7 @@ public sealed partial class Pet
         var h = cat.Home;
         wallet.Text = english ? $"Lv.{cat.Journal.Level}   {Tr(cat.Relationship)}   ·   Fish {h.Fish}" : $"Lv.{cat.Journal.Level}  {cat.Relationship}    ·    小鱼干 {h.Fish}";
         string day = DateTime.Now.Hour is < 6 or >= 19 ? "night" : weather?.Rain >= 60 ? "rain" : "day";
-        scenery.Source = Sprite(cat.Home.Room==0?day:$"room{cat.Home.Room}{day}"); cushion.Source = h.Bed == 0 && skin?.Data.Info.Furniture is { } furniture ? skin.Images[furniture] : Sprite("bed" + h.Bed);
+        scenery.Source = Sprite(cat.Home.Room == 0 ? day : $"room{cat.Home.Room}{day}"); cushion.Source = h.Bed == 0 && skin?.Data.Info.Furniture is { } furniture ? skin.Images[furniture] : Sprite("bed" + h.Bed);
         double[] values = [cat.Food, cat.Mood, cat.Energy, cat.Bond];
         for (int j = 0; j < meters.Count; j++) { meters[j].Value = values[j]; meters[j].ToolTip = $"{values[j]:F0} / 100"; }
     }
@@ -66,7 +66,7 @@ public sealed partial class Pet
         scenery = Layer(); cushion = Layer(); roomCat = Layer(); roomCat.Source = picture.Source;
         scene.SizeChanged += (_, e) => { roomCat.Width = e.NewSize.Width * .32; roomCat.Margin = new Thickness(0, e.NewSize.Width * .11, 0, 0); };
         roomCat.Cursor = System.Windows.Input.Cursors.Hand; roomCat.MouseLeftButtonUp += (_, _) => Stroke();
-        furnishings=LayerCanvas(scene);RefreshLayout();
+        furnishings = LayerCanvas(scene); RefreshLayout();
         var bars = Add(home, new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 });
         foreach (var t in new[] { "饱腹", "心情", "精力", "好感" })
         {
@@ -80,8 +80,8 @@ public sealed partial class Pet
         wallet = Label(home, "", true);
         Label(home, "每天相伴 +1，完成一轮专注 +2。拥有的物品可免费换回。");
         var more = Row(home); Btn(more, "成长 · 日记与成就", ShowJournal); Btn(more, "创意工坊", Workshop, true);
-        var tools=Row(home);
-        Btn(tools,english?"Room design":"布置房间",Design,true);Btn(tools,english?"Album":"纪念相册",Album);
+        var tools = Row(home);
+        Btn(tools, english ? "Room design" : "布置房间", Design, true); Btn(tools, english ? "Album" : "纪念相册", Album);
         shop = Add(home, new StackPanel()); RenderShop(); UpdateHome();
     }
     void RenderShop()

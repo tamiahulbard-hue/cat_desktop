@@ -22,7 +22,7 @@ public sealed partial class Pet
     DateTimeOffset Tomorrow => new DateTimeOffset(DateTime.Today.AddDays(1)).ToUniversalTime();
     void LoadTools()
     {
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("MiliDesk/1.5");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("MiliDesk/2.0");
         plan = db.LoadPlan(); forecast = new(http, clock); weather = db.Get<Weather>("weather_cache");
         LoadChat();
     }
@@ -54,16 +54,16 @@ public sealed partial class Pet
         var n = plan.Tick(now, Silent, Tomorrow);
         if (plan.Rounds > before)
         {
-            var finished=plan.History[^1].End?.ToLocalTime() ?? local;
-            cat.Journal.Record("focus", finished,25);cat.Habits.Learn(finished,true);cat.Home.Grow(cat.Journal.FocusMinutes);if(panel!=null)RefreshLayout();
+            var finished = plan.History[^1].End?.ToLocalTime() ?? local;
+            cat.Journal.Record("focus", finished, 25); cat.Habits.Learn(finished, true); cat.Home.Grow(cat.Journal.FocusMinutes); if (panel != null) RefreshLayout();
             cat.Bond = Math.Min(100, cat.Bond + 2); Save();
         }
         focus = plan.Focused;
         if (n != null)
         {
             if (n.Rank == 1) { Play("bell"); touch = "stretch"; }
-            if(n.Rank!=5)Say(n.Text);
-            else if(!focus && prefs.Talk && prefs.Activity.Skip!=DateOnly.FromDateTime(local.DateTime))Say(english?"Your companion left a note in Chat.":"伙伴在聊天页留了一条问候。");
+            if (n.Rank != 5) Say(n.Text);
+            else if (!focus && prefs.Talk && prefs.Activity.Skip != DateOnly.FromDateTime(local.DateTime)) Say(english ? "Your companion left a note in Chat." : "伙伴在聊天页留了一条问候。");
         }
         if (active && plan.Current!.Finished || n != null || due || waiting != plan.Queue.Pending.Count) Changed();
         if (panel != null) UpdateClock();

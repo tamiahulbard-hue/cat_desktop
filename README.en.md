@@ -1,4 +1,8 @@
-# MiliDesk
+# MiliDesk 2.0
+
+Choose one of six companions or skip onboarding. Existing profiles are upgraded with a database backup. In Pets, adopt a new companion for independent memories and growth. Invite two more pets to join you on screen. Use Room to arrange furniture, or Create to edit animation frames. Desktop toys and an exclusion rectangle are available from the right-click menu. Both chat and cloud sharing of activity summaries are opt-in.
+
+Quit older versions from the tray before upgrading and back up the full data folder. The portable ZIP includes .NET 10. The unsigned per-user MiliDesk-Setup.exe extracts to a new directory under LocalAppData/Programs/MiliDesk and creates a Start menu shortcut. Disable login startup in Settings before removing the program folder and shortcut. Personal data is kept separately.
 
 Windows 11 x64, .NET 10 WPF, Simplified Chinese UI with English controls. Select English under 设置 and reopen the panel. Some messages and diary entries remain in Chinese. Use Workshop to switch pets, preview animations, import a local .milipack or manually check GitHub releases. See [the gallery](docs/WORKSHOP.md). This local preview includes an original animated cat, reminders, a focus timer, editable tasks and optional city forecasts. Cloud chat requires a provider-specific API key and is billed separately. Local Ollama is also supported. No credentials are required to build or test.
 

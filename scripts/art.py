@@ -9,6 +9,8 @@ import workshop
 workshop.build()
 import family
 family.build()
+import navigation
+navigation.build()
 import demo
 demo.build()
 audio = root / 'assets/audio'

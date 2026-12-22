@@ -17,12 +17,13 @@ public class PackTests
         return buffer.ToArray();
     }
     [Fact]
-    public void RoundTrip(){
-        var pack = ResourcePack.Read(File.ReadAllBytes(Path.Combine(Assets,"workshop/snowdrop.milipack")),Basis);
-        var copy=ResourcePack.Read(ResourcePack.Export(pack.Info with{Behavior=Temper.Timid},pack.Images,Basis),Basis);
-        Assert.Equal(Temper.Timid,copy.Info.Behavior);Assert.Equal(47,copy.Poses.Count);
-        Assert.All(pack.Images,x=>Assert.Equal(x.Value,copy.Images[x.Key]));
-        Assert.Throws<InvalidDataException>(()=>ResourcePack.Export(pack.Info with{Behavior=(Temper)99},pack.Images,Basis));
+    public void RoundTrip()
+    {
+        var pack = ResourcePack.Read(File.ReadAllBytes(Path.Combine(Assets, "workshop/snowdrop.milipack")), Basis);
+        var copy = ResourcePack.Read(ResourcePack.Export(pack.Info with { Behavior = Temper.Timid }, pack.Images, Basis), Basis);
+        Assert.Equal(Temper.Timid, copy.Info.Behavior); Assert.Equal(47, copy.Poses.Count);
+        Assert.All(pack.Images, x => Assert.Equal(x.Value, copy.Images[x.Key]));
+        Assert.Throws<InvalidDataException>(() => ResourcePack.Export(pack.Info with { Behavior = (Temper)99 }, pack.Images, Basis));
     }
     [Fact]
     public void Snowdrop()

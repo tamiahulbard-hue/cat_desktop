@@ -31,15 +31,16 @@ public sealed partial class Pet : Window
     [STAThread]
     public static int Main(string[] args)
     {
-        smoke = args.Contains("--smoke");
-        string suffix = smoke ? ".smoke" : "";
+        bool measure = args.Contains("--measure");
+        smoke = args.Contains("--smoke") || measure;
+        string suffix = measure ? ".measure" : smoke ? ".smoke" : "";
         using var gate = new Mutex(true, @"Local\MiliDesk.v1" + suffix, out bool first);
         using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\MiliDesk.show" + suffix);
         if (!first) { signal.Set(); return 0; }
         System.Windows.Forms.Application.EnableVisualStyles();
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         // Provide an ordinary foreground window even on machines running a fullscreen application.
-        Window? host = smoke ? new Window { Title = "MiliDesk · 输入焦点测试", Width = 300, Height = 130, Content = new TextBox { Text = "MiliDesk smoke test" } } : null;
+        Window? host = smoke && !measure ? new Window { Title = "MiliDesk · 输入焦点测试", Width = 300, Height = 130, Content = new TextBox { Text = "MiliDesk smoke test" } } : null;
         host?.Show(); host?.Activate();
         var previous = Native.GetForegroundWindow();
         Pet pet;
@@ -53,6 +54,12 @@ public sealed partial class Pet : Window
         var callback = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => app.Dispatcher.BeginInvoke(new Action(() => { recalled = true; pet.Recall(); })), null, -1, false);
         pet.Show();
         pet.Start();
+        if (measure)
+        {
+            var endMeasure = new DispatcherTimer { Interval = TimeSpan.FromSeconds(370) };
+            endMeasure.Tick += (_, _) => { endMeasure.Stop(); pet.Exit(); };
+            endMeasure.Start();
+        }
         if (args.Contains("--smoke"))
         {
             bool initiallyFull = pet.desktop.Full;
@@ -108,15 +115,22 @@ public sealed partial class Pet : Window
                 pet.ApplySkin(pet.ReadPack(pack), pack);
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" rabbit={pet.skin?.Data.Poses.Count == 47}");
                 pet.Workshop();
-                pet.PixelStudio(pet.panel!,null);
+                pet.PixelStudio(pet.panel!, null);
                 pet.ApplySkin(null, null);
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" reset={pet.skin == null && !File.Exists(pet.CustomPath)}");
-                var f=pet.prefs.Family;
-                foreach(int id in new[]{2,3}){f.Adopt(id,Family.Names[id],DateOnly.FromDateTime(DateTime.Today),1); f.Invite(id);}
-                pet.RebuildBuddies();pet.StepBuddies(.02);
-                bool both=pet.buddies.Count==2 && pet.buddies.All(b=>b.Art.Source!=null||pet.desktop.Full);
-                pet.SwitchTo(2);pet.SwitchTo(0);
-                File.AppendAllText(Path.Combine(AppContext.BaseDirectory,"smoke.log"),$" family={both && f.Active==0}");
+                var f = pet.prefs.Family;
+                foreach (int id in new[] { 2, 3 }) { f.Adopt(id, Family.Names[id], DateOnly.FromDateTime(DateTime.Today), 1); f.Invite(id); }
+                pet.RebuildBuddies(); pet.StepBuddies(.02);
+                bool both = pet.buddies.Count == 2 && pet.buddies.All(b => b.Art.Source != null || pet.desktop.Full);
+                pet.SwitchTo(2); pet.SwitchTo(0);
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" family={both && f.Active == 0}");
+                pet.Open(4); pet.Open(5); pet.Open(6); pet.Open(3);
+                foreach (int id in Enumerable.Range(0, 6)) { pet.cat.Home.Room = id; pet.cat.Home.Place(7, 100, 75); pet.UpdateHome(); pet.RefreshLayout(); }
+                foreach (var id in Enum.GetValues<ToyKind>()) { pet.Spawn(id); pet.UpdateProp(.03); pet.RemoveProp(); }
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" hub={pet.tabs.Items.Count == 7 && pet.furnishings.Children.Count == 1}");
+                pet.switching = true; pet.panel?.Close(); pet.switching = false;
+                pet.Welcome(); pet.Welcome(true);
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" adoption={!pet.prefs.First && pet.prefs.Family.Active == 0}");
                 pet.Exit();
             };
             end.Start();
@@ -157,22 +171,11 @@ public sealed partial class Pet : Window
         if (pose == a && frame == index && mirror == mirrored) return;
         pose = a; frame = index; mirrored = mirror;
         string file = a.Frames[index];
-        BitmapSource? bmp;
-        if (skin?.Data.Poses.Count > 0) bmp = skin.Images[file];
-        else if (!bitmaps.TryGetValue(file, out bmp))
-        {
-            if (!File.Exists(Path.Combine(Cats, file)))
-            {
-                System.Diagnostics.Trace.WriteLine("Missing " + file); file = "idle_0.png";
-            }
-            bmp = new BitmapImage(new Uri(Path.Combine(Cats, file)));
-            bmp.Freeze(); bitmaps[file] = bmp;
-        }
-        picture.Source = Decorate(bmp, a, index);
+        picture.Source = Decorate(FrameSource(skin, file), a, index);
         if (panel != null && roomCat != null) roomCat.Source = picture.Source;
         picture.RenderTransform = new ScaleTransform(mirror ? -1 : 1, 1);
     }
-    void SetPass(bool value) { foreach(var b in buddies)if(b.Window.IsLoaded)Native.Pass(new WindowInteropHelper(b.Window).Handle,value);pass = value; Native.Pass(hwnd, value);if(propWindow is {IsLoaded:true})Native.Pass(new WindowInteropHelper(propWindow).Handle,value); }
+    void SetPass(bool value) { foreach (var b in buddies) if (b.Window.IsLoaded) Native.Pass(new WindowInteropHelper(b.Window).Handle, value); pass = value; Native.Pass(hwnd, value); if (propWindow is { IsLoaded: true }) Native.Pass(new WindowInteropHelper(propWindow).Handle, value); }
     void Toggle() { hidden = !hidden; if (hidden) Hide(); else Show(); }
     bool exiting;
     void Exit()

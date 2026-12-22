@@ -11,14 +11,16 @@ public sealed partial class Pet
         bool first = !j.Pages.ContainsKey(day);
         j.Visit(day);
         cat.Home.Remember(j.Pages.Count);
-        if(cat.Home.Celebrate(cat.Birthday,day)){
-            j.Mark("生日蛋糕",day);if(!Silent&&!focus)touch="gift"; Save();
+        if (cat.Home.Celebrate(cat.Birthday, day))
+        {
+            j.Mark("生日蛋糕", day); if (!Silent && !focus) touch = "gift"; Save();
         }
-        if(desktop.Idle>=600)away=true;
-        if(away && desktop.Idle<10 && !Silent && !focus && auto && !paused && !motion.Moving){
-            away=false;
-            if(!j.Badges.ContainsKey("藏在窗边的叶子")){j.Mark("藏在窗边的叶子",day);cat.Home.Fish++;touch="gift";Say(english?"A leaf and a snack for you!":"回来啦，给你留了一片叶子和一条小鱼干。");Save();}
-            else touch="sketch";
+        if (desktop.Idle >= 600) away = true;
+        if (away && desktop.Idle < 10 && !Silent && !focus && auto && !paused && !motion.Moving)
+        {
+            away = false;
+            if (!j.Badges.ContainsKey("藏在窗边的叶子")) { j.Mark("藏在窗边的叶子", day); cat.Home.Fish++; touch = "gift"; Say(english ? "A leaf and a snack for you!" : "回来啦，给你留了一片叶子和一条小鱼干。"); Save(); }
+            else touch = "sketch";
         }
         var earned = cat.Home.Reward(day, plan.Rounds);
         if (cat.Home.Fish >= 30) j.Mark("小鱼干收藏家", day);
@@ -35,7 +37,7 @@ public sealed partial class Pet
         var body = new StackPanel { Margin = new(16) };
         var window = new Window
         {
-            Title = "成长手账",
+            Title = english ? "Journal" : "成长手账",
             Owner = panel,
             Background = Paper,
             Foreground = Ink,
@@ -45,9 +47,9 @@ public sealed partial class Pet
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             FontSize = panel!.FontSize
         };
-        Label(body, $"{prefs.Name}  ·  Lv.{j.Level}  {cat.Relationship}", true);
-        Label(body, $"相伴 {j.Pages.Count} 天   ·   专注 {j.FocusMinutes} 分钟   ·   爬窗 {j.Climbs} 次");
-        Label(body, $"成长值 {j.Xp} / {12 * j.Level * j.Level}");
+        Label(body, $"{prefs.Name}  ·  Lv.{j.Level}  {Tr(cat.Relationship)}", true);
+        Label(body, english ? $"{j.Pages.Count} days · {j.FocusMinutes} focus minutes · {j.Climbs} climbs" : $"相伴 {j.Pages.Count} 天   ·   专注 {j.FocusMinutes} 分钟   ·   爬窗 {j.Climbs} 次");
+        Label(body, english ? $"XP {j.Xp} / {12 * j.Level * j.Level}" : $"成长值 {j.Xp} / {12 * j.Level * j.Level}");
         Add(body, new ProgressBar { Minimum = 0, Maximum = 12 * j.Level * j.Level, Value = j.Xp, Height = 8, Foreground = Accent });
         Label(body, "足迹", true);
         if (j.Badges.Count == 0) Label(body, "摸摸头，点亮第一枚徽章吧。");
@@ -56,7 +58,7 @@ public sealed partial class Pet
         foreach (var day in j.Pages.OrderByDescending(a => a.Key))
         {
             Label(body, day.Key.ToString("yyyy-MM-dd"), true);
-            var original = day.Value.Entry(prefs.Name);
+            var original = day.Value.Entry(prefs.Name, english);
             var entry = Label(body, original);
             if (prefs.Online) Btn(body, "发送本条到 " + prefs.Provider + " 润色（可能计费）", async () =>
             {

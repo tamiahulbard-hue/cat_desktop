@@ -8,10 +8,10 @@ namespace MiliDesk.Infrastructure;
 
 public partial class Store : IMemoryStore
 {
-    public List<Memory> Memories(ISecretStore vault) => Memories(vault,"1");
-    public List<Memory> Memories(ISecretStore vault,string pet) => (Get<List<Memory>>("memories",pet) ?? []).Select(m => m with { Text = vault.Open(m.Text) }).ToList();
-    public Task SaveMemories(IEnumerable<Memory> list, ISecretStore vault) => SaveMemories(list,vault,"1");
-    public Task SaveMemories(IEnumerable<Memory> list,ISecretStore vault,string pet) => Write(("memories", pet, list.Select(m =>
+    public List<Memory> Memories(ISecretStore vault) => Memories(vault, "1");
+    public List<Memory> Memories(ISecretStore vault, string pet) => (Get<List<Memory>>("memories", pet) ?? []).Select(m => m with { Text = vault.Open(m.Text) }).ToList();
+    public Task SaveMemories(IEnumerable<Memory> list, ISecretStore vault) => SaveMemories(list, vault, "1");
+    public Task SaveMemories(IEnumerable<Memory> list, ISecretStore vault, string pet) => Write(("memories", pet, list.Select(m =>
         Memory.Allowed(m.Text) ? m with { Text = vault.Seal(m.Text) } : throw new ArgumentException("凭证不能作为记忆")).ToArray()));
 }
 public sealed class Responses(HttpClient client, ISecretStore vault, Store db, IClock clock) : IChatProvider
@@ -58,7 +58,7 @@ public sealed class Responses(HttpClient client, ISecretStore vault, Store db, I
             persona += "性格：" + Models.Personas.GetValueOrDefault(p.Character, "友好") + "。回答可用以下一个情绪前缀：[wave] [dance] [proud] [sad] [curious] [nuzzle] [gift] [yawn] [shy] [tear] [ponder] [comfort] [doze]。";
             var memories = p.MemoryOn ? Memory.Pick(input.Memories, input.Text) : [];
             string facts = $"猫名 {input.Name}，心情 {input.Mood}。用户确认的数据：" + string.Join("；", memories.Select(m => m.Kind + "=" + m.Text));
-            if(input.Highlights is {} stats && p.MemoryOn)facts+=" 共同记录："+stats.Describe();
+            if (input.Highlights is { } stats && p.MemoryOn) facts += " 共同记录：" + stats.Describe();
             int Cost(string s) => Encoding.UTF8.GetByteCount(s) + 20;
             int used = Cost(persona) + Cost(facts) + Cost(input.Text) + 40;
             if (used > 1500) return new(false, "上下文过长，请缩短输入或减少授权记忆。");

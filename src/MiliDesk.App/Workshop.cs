@@ -19,7 +19,7 @@ public sealed partial class Pet
     Skin ReadPack(byte[] bytes)
     {
         var pack = ResourcePack.Read(bytes, actions);
-        Dictionary<string, BitmapSource> pictures = new();
+        Dictionary<string, BitmapSource> pictures = new(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in pack.Images)
         {
             using var data = new MemoryStream(entry.Value, false);
@@ -48,7 +48,7 @@ public sealed partial class Pet
     {
         try
         {
-            skin=Look(prefs.Family.Active);
+            skin = Look(prefs.Family.Active);
         }
         catch { skin = null; }
     }
@@ -106,6 +106,12 @@ public sealed partial class Pet
                     (raw, next) = await Task.Run(() => { var data = ReadBytes(file); return (data, ReadPack(data)); });
                 }
                 if (ticket != epoch) return;
+                if (file == null && prefs.Family.Active != 0)
+                {
+                    var original = Species(prefs.Family.Active)!;
+                    next = await Task.Run(() => ReadPack(ReadBytes(original)));
+                    if (ticket != epoch) return;
+                }
                 candidate = next; bytes = raw; loaded = true;
                 var data = next?.Data.Info;
                 info.Text = data == null ? Tr("米粒 · 默认") : data.Name + "   " + (data.Actions?.Count ?? 0) + " " + Tr("组动作") + "   " + Tr(data.Personality ?? "");
@@ -117,7 +123,7 @@ public sealed partial class Pet
             }
             catch { if (ticket == epoch) status.Text = Tr("资源包无效，当前宠物已保留。"); }
         }
-        Btn(set, "米粒", async () => await Choose(null)); Btn(set, "雪团兔", async () => await Choose(RabbitPath));
+        Btn(set, english ? "Default" : "原始外观", async () => await Choose(null)); Btn(set, "雪团兔", async () => await Choose(RabbitPath));
         Btn(set, "选择资源包", async () =>
         {
             var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "MiliDesk|*.milipack" };
@@ -135,9 +141,10 @@ public sealed partial class Pet
                 prefs.Character = choice; Forget(); Save(); status.Text = Tr(choice);
             }
         });
-        Btn(list,english?"Open pixel studio":"打开像素工作室",()=>PixelStudio(w,loaded?candidate:null),true);
-        Btn(apply,english?"Use temperament":"采用日常性格",()=>{
-            if(loaded&&candidate?.Data.Info.Behavior is {} t){cat.Temper=t;Save();status.Text=english?"Applied":"已采用";}
+        Btn(list, english ? "Open pixel studio" : "打开像素工作室", () => PixelStudio(w, loaded ? candidate : null), true);
+        Btn(apply, english ? "Use temperament" : "采用日常性格", () =>
+        {
+            if (loaded && candidate?.Data.Info.Behavior is { } t) { cat.Temper = t; Save(); status.Text = english ? "Applied" : "已采用"; }
         });
         Btn(list, "社区作品与制作说明 ↗", () => Browse(Repo + "/blob/main/docs/WORKSHOP.md"));
         Label(list, "只在手动检查更新时向 GitHub 查询版本，不会自动安装。");
@@ -148,9 +155,10 @@ public sealed partial class Pet
                 var payload = await http.GetStringAsync("https://api.github.com/repos/tamiahulbard-hue/cat_desktop/releases?per_page=30", stop.Token);
                 using var json = JsonDocument.Parse(payload);
                 var current = typeof(Pet).Assembly.GetName().Version!;
-                var latest = json.RootElement.EnumerateArray().Where(x => !x.GetProperty("draft").GetBoolean())
+                var latest = json.RootElement.EnumerateArray().Where(x => !x.GetProperty("draft").GetBoolean() && !x.GetProperty("prerelease").GetBoolean())
                     .Select(x => x.GetProperty("tag_name").GetString() ?? "")
                     .Select(t => Version.TryParse(t.TrimStart('v').Split('-')[0], out var version) ? version : null).Max();
+                if (w.IsVisible && latest > current && MessageBox.Show(w, english ? $"Open GitHub for {latest}?" : $"发现 {latest}，前往 GitHub 下载页？", "MiliDesk", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes) Browse(Repo + "/releases/latest");
                 if (w.IsVisible) status.Text = latest == null ? Tr("暂无版本") : Tr("可下载版本") + " " + latest + "  ·  " + (latest > current ? Tr("有新版本") : Tr("当前版本已是最新"));
             }
             catch { if (w.IsVisible) status.Text = Tr("检查失败，请稍后重试"); }
@@ -167,8 +175,7 @@ public sealed partial class Pet
             if (candidate?.Data.Poses.Count > 0) picture.Source = candidate.Images[file];
             else
             {
-                if (!bitmaps.TryGetValue(file, out var src)) bitmaps[file] = src = new BitmapImage(new Uri(Path.Combine(Cats, file)));
-                picture.Source = src;
+                picture.Source = FrameSource(null, file);
             }
         };
         w.Closed += (_, _) => { ticket++; timer.Stop(); };

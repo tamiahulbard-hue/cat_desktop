@@ -9,9 +9,14 @@ Invoke-DotNetChecked publish .\src\MiliDesk.App\MiliDesk.App.csproj -c Release -
 Copy-Item -LiteralPath 'LICENSE','THIRD_PARTY_NOTICES.md','README.md','PRIVACY.md' -Destination $out
 Copy-Item -LiteralPath 'licenses' -Destination $out -Recurse
 $required = @('MiliDesk.exe','MiliDesk.dll','coreclr.dll','PresentationFramework.dll','e_sqlite3.dll','Microsoft.Data.Sqlite.dll','LICENSE','THIRD_PARTY_NOTICES.md','licenses\Apache-2.0.txt','licenses\WPF.txt','assets\LICENSE.md','assets\mili.ico','assets\cats\mili\actions.json','assets\audio\pet.wav','assets\audio\bell.wav','assets\audio\eat.wav','assets\audio\land.wav')
-$required+=@('assets\workshop\snowdrop.milipack','assets\studio\day.png','assets\studio\night.png','assets\studio\rain.png')
+$required+=@('assets\studio\cake.png','assets\workshop\snowdrop.milipack','assets\studio\day.png','assets\studio\night.png','assets\studio\rain.png')
 foreach($id in 0..2){$required+="assets\studio\bed$id.png"}
 foreach($id in 1..8){$required+="assets\studio\wear$id.png"}
+foreach($id in 0..5){$required+="assets\studio\toy$id.png"; $required+="assets\studio\portrait$id.png"}
+foreach($id in 0..6){$required+="assets\studio\nav$id.png"}
+foreach($id in 2..5){$required+="assets\workshop\friend$id.milipack"}
+foreach($id in 0..10){$required+="assets\studio\item$id.png"}
+foreach($id in 1..5){foreach($light in 'day','night','rain'){$required+="assets\studio\room$id$light.png"}}
 $actions = Get-Content -LiteralPath "$out\assets\cats\mili\actions.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 foreach ($action in $actions) {
     foreach ($frame in $action.frames) { $required += "assets\cats\mili\$frame" }
@@ -43,8 +48,14 @@ try {
 } finally { $archive.Dispose() }
 $sha=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
 "$sha  $name.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ASCII
+$compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$setup=Join-Path $stage 'MiliDesk-Setup.exe'
+& $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /reference:System.IO.Compression.dll /reference:System.Windows.Forms.dll /reference:Microsoft.CSharp.dll "/resource:$zip,payload" "/win32icon:assets\mili.ico" "/out:$setup" scripts\Setup.cs
+if($LASTEXITCODE -ne 0){ throw 'Setup failed' }
+$setupHash=(Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
+"$setupHash  MiliDesk-Setup.exe" | Set-Content -LiteralPath "$setup.sha256" -Encoding ASCII
 $previous=Join-Path $stage 'previous'
-foreach ($item in @($name,"$name.zip","$name.zip.sha256")) {
+foreach ($item in @($name,"$name.zip","$name.zip.sha256","MiliDesk-Setup.exe","MiliDesk-Setup.exe.sha256")) {
     $target=Join-Path $root $item
     if (Test-Path -LiteralPath $target) {
         $resolved=(Resolve-Path -LiteralPath $target).Path

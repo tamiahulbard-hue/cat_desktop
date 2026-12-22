@@ -93,5 +93,19 @@ public sealed partial class Store : IPetStore, IDisposable
         SaveAsync(c, p).GetAwaiter().GetResult();
         return (c, p);
     }
+    public async Task BackupAsync(string path)
+    {
+        Task pending; lock (order) pending = tail; await pending.ConfigureAwait(false);
+        await Task.Run(() =>
+        {
+            lock (gate)
+            {
+                if (Fault != null) throw new IOException("Pending save failed", Fault);
+                if (File.Exists(path)) throw new IOException("Backup exists");
+                using var copy = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+                copy.Open(); db.BackupDatabase(copy);
+            }
+        }).ConfigureAwait(false);
+    }
     public void Dispose() { try { tail.GetAwaiter().GetResult(); } finally { db.Dispose(); } }
 }

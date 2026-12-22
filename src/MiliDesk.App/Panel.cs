@@ -27,7 +27,7 @@ public sealed partial class Pet
     StackPanel chat = null!, today = null!, settings = null!;
     bool erase;
     static SolidColorBrush Brush(string s) => new((Color)ColorConverter.ConvertFromString(s));
-    static readonly Brush Ink = Brush("#493631"), Accent = Brush("#AC491A"), Paper = Brush("#FFF9ED");
+    static readonly Brush Ink = Brush("#513D32"), Accent = Brush("#AC491A"), Paper = Brush("#FFF8EE");
     void LoadData()
     {
         Directory.CreateDirectory(folder);
@@ -40,7 +40,7 @@ public sealed partial class Pet
             var player = new SoundPlayer(Path.Combine(Assets, "audio", name + ".wav"));
             player.Load(); sounds.Add(name, player);
         }
-        if(cat.Birthday==default)cat.Birthday=cat.Journal.Pages.Keys.DefaultIfEmpty(DateOnly.FromDateTime(DateTime.Today)).Min();
+        if (cat.Birthday == default) cat.Birthday = cat.Journal.Pages.Keys.DefaultIfEmpty(DateOnly.FromDateTime(DateTime.Today)).Min();
         RestoreSkin(); LoadTools();
     }
     void Save(string? action = null)
@@ -63,10 +63,11 @@ public sealed partial class Pet
         {
             try
             {
+                try { DisableOwnStartup(); } catch { MessageBox.Show(english ? "Check startup in Windows settings." : "请在 Windows 设置中检查登录启动项。"); }
                 foreach (var file in Directory.GetFiles(folder))
                 {
                     var name = Path.GetFileName(file);
-                    if (name.StartsWith("mili.db", StringComparison.Ordinal) || name.StartsWith("companion-") && (name.EndsWith(".milipack") ||name.EndsWith(".milipack.tmp")) || name is "secrets.bin" or "secrets.tmp" or "active.milipack" or "active.milipack.tmp") File.Delete(file);
+                    if (name.StartsWith("mili.db", StringComparison.Ordinal) || name.StartsWith("companion-") && (name.EndsWith(".milipack") || name.EndsWith(".milipack.tmp")) || name is "secrets.bin" or "secrets.tmp" or "active.milipack" or "active.milipack.tmp") File.Delete(file);
                 }
             }
             catch { MessageBox.Show("部分文件无法删除，请检查本地数据目录。"); }
@@ -179,7 +180,7 @@ public sealed partial class Pet
         {
             Content = Tr(text),
             Padding = new(10, 6, 10, 6),
-            Background = strong ? Accent : Brush("#FFE7C6"),
+            Background = strong ? Accent : Brush("#FFDEB6"),
             Foreground = strong ? Brushes.White : Ink,
             BorderThickness = new(0),
             Cursor = Cursors.Hand
@@ -200,9 +201,9 @@ public sealed partial class Pet
             panel = new Window
             {
                 Title = "米粒   /   MiliDesk",
-                Width = english ? 472 : 406,
+                Width = Math.Min(SystemParameters.WorkArea.Width, english ? 720 : 675),
                 Height = Math.Min(714, SystemParameters.WorkArea.Height),
-                MinWidth = 330,
+                MinWidth = 480,
                 MinHeight = 320,
                 Background = Paper,
                 Foreground = Ink,
@@ -215,21 +216,26 @@ public sealed partial class Pet
             panel.DataContext = model;
             panel.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Theme.xaml") });
             var banner = Row(head);
-            var icon = Add(banner, new Image { Source = new System.Windows.Media.Imaging.BitmapImage(new Uri(Path.Combine(Cats, "idle_0.png"))), Width = 42, Height = 42 });
+            var icon = Add(banner, new Image { Source = FrameSource(skin, ActiveActions["idle"].Frames[0]), Width = 42, Height = 42 });
             RenderOptions.SetBitmapScalingMode(icon, BitmapScalingMode.NearestNeighbor);
             status = Label(banner, "", true); status.VerticalAlignment = VerticalAlignment.Center;
             status.SetBinding(TextBlock.TextProperty, nameof(CompanionViewModel.Caption));
             note = Label(head, prefs.Quiet ? "安静模式已开启" : "今天也一起慢慢来。");
             note.MaxHeight = 52; note.TextTrimming = TextTrimming.CharacterEllipsis;
-            tabs = new TabControl { Background = Paper, BorderThickness = new(0), Margin = new(0, 8, 0, 0) };
+            tabs = new TabControl { TabStripPlacement = Dock.Left, Background = Paper, BorderThickness = new(0), Margin = new(0, 8, 0, 0) };
             root.Children.Add(tabs);
             StackPanel Tab(string title)
             {
                 var p = new StackPanel { Margin = new(0, 8, 5, 10) };
-                tabs.Items.Add(new TabItem { Header = Tr(title), Padding = new(14, 6, 14, 6), Content = new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
+                var header = new StackPanel { Orientation = Orientation.Horizontal };
+                var art = Add(header, new Image { Source = Sprite("nav" + tabs.Items.Count), Width = 26, Height = 26 });
+                RenderOptions.SetBitmapScalingMode(art, BitmapScalingMode.NearestNeighbor);
+                Add(header, new TextBlock { Text = Tr(title), VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold });
+                tabs.Items.Add(new TabItem { Header = header, Padding = new(7, 5, 9, 5), Content = new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
                 return p;
             }
-            home = Tab("小屋"); chat = Tab("聊天"); today = Tab("今日"); settings = Tab("设置");
+            var dashboard = Tab("首页"); var pets = Tab("伙伴"); home = Tab("家园"); today = Tab("今日"); chat = Tab("聊天"); var gallery = Tab("工坊"); settings = Tab("设置");
+            BuildHub(dashboard, pets, gallery);
             BuildHome(); BuildChat(); BuildToday(); BuildSettings();
             panel.KeyDown += (_, e) => { if (e.Key == Key.Escape) panel.Close(); };
             bool closing = false;
@@ -244,7 +250,7 @@ public sealed partial class Pet
             panel.Closed += (_, _) => { PanelClosed(); panel = null; Outside(); };
             panel.Show();
         }
-        tabs.SelectedIndex = (tab + 1) % 4; panel.Activate();
+        tabs.SelectedIndex = tab switch { 0 => 4, 1 => 3, 2 => 6, 3 => 2, 5 => 1, 6 => 5, _ => 0 }; panel.Activate();
     }
     void BuildSettings()
     {
@@ -253,11 +259,11 @@ public sealed partial class Pet
             english = prefs.English = !english; Save(); panel!.Close();
         });
         Label(settings, "米粒的生活", true);
-        Label(settings, english?"Offline temperament":"日常性格 · 离线生效",true);
-        var nature = Add(settings,new ComboBox{ItemsSource=english ? new[]{"Clingy","Aloof","Foodie","Timid","Playful","Lazy"} : new[]{"黏人","高冷","贪吃","胆小","调皮","慵懒"},SelectedIndex=(int)cat.Temper});
-        nature.SelectionChanged+=(_,_)=>{cat.Temper=(Temper)nature.SelectedIndex;motion.Interrupt(); Save();};
-        Check(settings,english?"Learn times, petting and preferred side":"学习互动时段、摸头和摆放位置",cat.Habits.Enabled,v=>{cat.Habits.Enabled=v;Save();});
-        Btn(settings,english?"Forget habits":"清除已学的习惯",()=>{cat.Habits=new(){Enabled=cat.Habits.Enabled};Save();Say(english?"Habits cleared":"习惯已清除");});
+        Label(settings, english ? "Offline temperament" : "日常性格 · 离线生效", true);
+        var nature = Add(settings, new ComboBox { ItemsSource = english ? new[] { "Clingy", "Aloof", "Foodie", "Timid", "Playful", "Lazy" } : new[] { "黏人", "高冷", "贪吃", "胆小", "调皮", "慵懒" }, SelectedIndex = (int)cat.Temper });
+        nature.SelectionChanged += (_, _) => { cat.Temper = (Temper)nature.SelectedIndex; motion.Interrupt(); Save(); };
+        Check(settings, english ? "Learn times, petting and preferred side" : "学习互动时段、摸头和摆放位置", cat.Habits.Enabled, v => { cat.Habits.Enabled = v; Save(); });
+        Btn(settings, english ? "Forget habits" : "清除已学的习惯", () => { cat.Habits = new() { Enabled = cat.Habits.Enabled }; Save(); Say(english ? "Habits cleared" : "习惯已清除"); });
         Label(settings, "名字");
         var name = Field(settings, prefs.Name); name.MaxLength = 12;
         Label(settings, "睡觉与起床时间   ·   24 小时制");
@@ -281,6 +287,7 @@ public sealed partial class Pet
         Btn(settings, "一起玩逗猫棒", () => { wand = true; Wake(); panel!.Close(); });
         Btn(settings, "创意工坊", Workshop);
         ServiceSettings();
+        DeviceSettings();
         Label(settings, "本机存档", true); Label(settings, folder);
         Btn(settings, "清除本机数据并退出", () =>
         {
