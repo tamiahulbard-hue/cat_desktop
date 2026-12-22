@@ -135,6 +135,10 @@ public sealed partial class Pet
                 prefs.Character = choice; Forget(); Save(); status.Text = Tr(choice);
             }
         });
+        Btn(list,english?"Open pixel studio":"打开像素工作室",()=>PixelStudio(w,loaded?candidate:null),true);
+        Btn(apply,english?"Use temperament":"采用日常性格",()=>{
+            if(loaded&&candidate?.Data.Info.Behavior is {} t){cat.Temper=t;Save();status.Text=english?"Applied":"已采用";}
+        });
         Btn(list, "社区作品与制作说明 ↗", () => Browse(Repo + "/blob/main/docs/WORKSHOP.md"));
         Label(list, "只在手动检查更新时向 GitHub 查询版本，不会自动安装。");
         Btn(list, "检查更新", async () =>

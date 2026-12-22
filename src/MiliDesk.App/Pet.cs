@@ -108,6 +108,7 @@ public sealed partial class Pet : Window
                 pet.ApplySkin(pet.ReadPack(pack), pack);
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" rabbit={pet.skin?.Data.Poses.Count == 47}");
                 pet.Workshop();
+                pet.PixelStudio(pet.panel!,null);
                 pet.ApplySkin(null, null);
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" reset={pet.skin == null && !File.Exists(pet.CustomPath)}");
                 var f=pet.prefs.Family;

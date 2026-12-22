@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using MiliDesk.Core;
 namespace MiliDesk.Infrastructure;
 
-public record PackInfo(int Format, string Name, string? Greeting, string? Personality, Dictionary<string, Clip>? Actions, string? Furniture, string? Accessory);
+public record PackInfo(int Format, string Name, string? Greeting, string? Personality, Dictionary<string, Clip>? Actions, string? Furniture, string? Accessory, Temper? Behavior=null);
 public record Clip(string[] Frames, int[] DurationMs, bool Loop, int[][]? Heads = null);
 public sealed class ResourcePack
 {
@@ -19,6 +19,20 @@ public sealed class ResourcePack
         using var archive = new ZipArchive(new MemoryStream(data), ZipArchiveMode.Read);
         return new ResourcePack(archive, basis);
     }
+    public static byte[] Export(PackInfo info,IReadOnlyDictionary<string,byte[]> images,IReadOnlyDictionary<string,ActionSet> basis)
+    {
+        using var buffer=new MemoryStream();
+        using(var zip=new ZipArchive(buffer,ZipArchiveMode.Create,true)){
+            void Put(string file,byte[] data){
+                using var stream=zip.CreateEntry(file).Open();stream.Write(data);
+            }
+            Put("pack.json",JsonSerializer.SerializeToUtf8Bytes(info,JsonSerializerOptions.Web));
+            foreach(var image in images)Put(image.Key,image.Value);
+        }
+        var result=buffer.ToArray();
+        Read(result,basis);
+        return result;
+    }
     static byte[] Bytes(ZipArchiveEntry entry, int limit)
     {
         if (entry.Length < 1 || entry.Length > limit) throw new InvalidDataException();
@@ -30,13 +44,14 @@ public sealed class ResourcePack
     static void Check(bool ok) { if (!ok) throw new InvalidDataException("无效的资源包"); }
     ResourcePack(ZipArchive archive, IReadOnlyDictionary<string, ActionSet> basis)
     {
-        Check(archive.Entries.Count is > 0 and <= 514);
+        Check(archive.Entries.Count is > 0 and <= 515);
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var e in archive.Entries) Check(names.Add(e.FullName) && (e.FullName == "pack.json" || Regex.IsMatch(e.FullName, @"\A[A-Za-z0-9_-]{1,60}\.png\z")));
         Check(archive.Entries.Sum(e => e.Length) <= MaxBytes);
         var json = archive.GetEntry("pack.json") ?? throw new InvalidDataException();
         Info = JsonSerializer.Deserialize<PackInfo>(Bytes(json, 262144), JsonSerializerOptions.Web) ?? throw new InvalidDataException();
         Check(Info.Format == 1 && Info.Name is { Length: > 0 and <= 28 } && !Info.Name.Any(char.IsControl));
+        Check(Info.Behavior==null||Enum.IsDefined(Info.Behavior.Value));
         Check(Info.Personality == null || Models.Personas.ContainsKey(Info.Personality));
         Check(Info.Greeting == null || Info.Greeting.Length <= 120 && !Info.Greeting.Any(char.IsControl));
         void Image(string id, int width, int height)

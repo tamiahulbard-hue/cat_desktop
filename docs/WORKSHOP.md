@@ -39,3 +39,9 @@
 ## English
 
 Right-click the pet and open Workshop. Drop a local .milipack archive, inspect the animations and click Apply. The built-in Snowdrop pack is an editable example. Use a flat ZIP with pack.json and 8-bit RGBA PNGs without ancillary metadata. Sprite frames are 96×96, accessories 80×80 and furniture 192×116. Missing animations fall back to idle. Packs cannot supply scripts or service endpoints.
+
+## 可视化编辑
+
+右键宠物，选择创意工坊。先打开已有作品再点「打开像素工作室」，或先选择米粒建立空白作品。左键画、右键擦，选择猫咪底稿后可一键替换橘色。复制一帧并镜像或修改细节，输入每帧毫秒和头部范围，预览动画。使用 wear 制作饰品，bed 制作家具。每个角色动作最多 48 帧，总计 512 帧。空白图层不导出，角色至少包含 idle，每帧应有可见像素。导出到新文件后在工坊重新选择、预览并应用。关闭编辑器会放弃未导出的编辑。
+
+行为字段 behavior 可选，数字 0 到 5 依次表示黏人、高冷、贪吃、胆小、调皮和慵懒。工坊需手动采用。编辑器重新编码图像并清除元数据，应用外观不会自动改写行为或记忆。
