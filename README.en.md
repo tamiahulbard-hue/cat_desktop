@@ -43,3 +43,7 @@ Use Create → Make a companion to customize a cat or dog. Sample colors from a 
 ### v2.8.0
 
 The chat tab adds monthly and yearly letters, local speech output and opt-in hold-to-talk. Dictation fills a draft only. Today adds notes, reminders, a countdown and work mode.
+
+### v2.9.0
+
+The community workshop ships with four examples. Online browsing, previewing, downloading and applying are separate user actions. See docs/COMMUNITY.md for the submission process.

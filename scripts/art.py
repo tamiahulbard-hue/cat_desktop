@@ -15,6 +15,8 @@ import family
 family.build()
 import navigation
 navigation.build()
+import catalog
+catalog.build()
 import demo
 demo.build()
 audio = root / 'assets/audio'

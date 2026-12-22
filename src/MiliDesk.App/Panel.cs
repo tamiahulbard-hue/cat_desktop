@@ -67,7 +67,7 @@ public sealed partial class Pet
                 foreach (var file in Directory.GetFiles(folder))
                 {
                     var name = Path.GetFileName(file);
-                    if (name.StartsWith("mili.db", StringComparison.Ordinal) || name.StartsWith("companion-") && (name.EndsWith(".milipack") || name.EndsWith(".milipack.tmp")) || name is "secrets.bin" or "secrets.tmp" or "active.milipack" or "active.milipack.tmp") File.Delete(file);
+                    if (name == "catalog.json" || name.StartsWith("mili.db", StringComparison.Ordinal) || name.StartsWith("companion-") && (name.EndsWith(".milipack") || name.EndsWith(".milipack.tmp")) || name is "secrets.bin" or "secrets.tmp" or "active.milipack" or "active.milipack.tmp") File.Delete(file);
                 }
             }
             catch { MessageBox.Show("部分文件无法删除，请检查本地数据目录。"); }

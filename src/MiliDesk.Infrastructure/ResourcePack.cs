@@ -44,11 +44,38 @@ public sealed class ResourcePack
         return data;
     }
     static void Check(bool ok) { if (!ok) throw new InvalidDataException("无效的资源包"); }
+    public static void ValidatePng(byte[] png, int width, int height)
+    {
+        bool pixels = false;
+        Check(png.Length > 33 && png.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }) &&
+    png.AsSpan(12, 4).SequenceEqual("IHDR"u8) && BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16)) == width &&
+    BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20)) == height && png[24] == 8 && png[25] == 6);
+        int pos = 8;
+        while (pos <= png.Length - 12)
+        {
+            int size = BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(pos));
+            Check(size >= 0 && size <= png.Length - pos - 12);
+            var tag = System.Text.Encoding.ASCII.GetString(png, pos + 4, 4);
+            Check(tag == "IDAT" || tag == "IEND" || pos == 8 && tag == "IHDR" && size == 13);
+            uint crc = uint.MaxValue;
+            foreach (byte value in png.AsSpan(pos + 4, size + 4))
+            {
+                crc ^= value;
+                for (int i = 0; i < 8; i++) crc = (crc >> 1) ^ ((crc & 1) == 0 ? 0 : 0xedb88320u);
+            }
+            Check(~crc == BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(pos + 8 + size)));
+            if (tag == "IDAT" && size > 0) pixels = true;
+            pos += 12 + size;
+            if (tag == "IEND") { Check(pixels && pos == png.Length && size == 0); return; }
+        }
+        throw new InvalidDataException();
+    }
     ResourcePack(ZipArchive archive, IReadOnlyDictionary<string, ActionSet> basis)
     {
         Check(archive.Entries.Count is > 0 and <= 515);
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var e in archive.Entries) Check(names.Add(e.FullName) && (e.FullName == "pack.json" || Regex.IsMatch(e.FullName, @"\A[A-Za-z0-9_-]{1,60}\.png\z")));
+        Check(archive.Entries.All(e => e.CompressedLength > 0 && e.Length <= Math.Max(65536, e.CompressedLength * 250)));
         Check(archive.Entries.Sum(e => e.Length) <= MaxBytes);
         var json = archive.GetEntry("pack.json") ?? throw new InvalidDataException();
         Info = JsonSerializer.Deserialize<PackInfo>(Bytes(json, 262144), JsonSerializerOptions.Web) ?? throw new InvalidDataException();
@@ -60,20 +87,7 @@ public sealed class ResourcePack
         {
             var entry = archive.GetEntry(id) ?? throw new InvalidDataException();
             if (!Images.TryGetValue(id, out var png)) Images[id] = png = Bytes(entry, 131072);
-            Check(png.Length > 33 && png.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }) &&
-                png.AsSpan(12, 4).SequenceEqual("IHDR"u8) && BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16)) == width &&
-                BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20)) == height && png[24] == 8 && png[25] == 6);
-            int pos = 8;
-            while (pos <= png.Length - 12)
-            {
-                int size = BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(pos));
-                Check(size >= 0 && size <= png.Length - pos - 12);
-                var tag = System.Text.Encoding.ASCII.GetString(png, pos + 4, 4);
-                Check(tag == "IDAT" || tag == "IEND" || pos == 8 && tag == "IHDR" && size == 13);
-                pos += 12 + size;
-                if (tag == "IEND") { Check(pos == png.Length && size == 0); return; }
-            }
-            throw new InvalidDataException();
+            ValidatePng(png, width, height);
         }
         if (Info.Furniture != null) Image(Info.Furniture, 192, 116);
         if (Info.Accessory != null) Image(Info.Accessory, 80, 80);
