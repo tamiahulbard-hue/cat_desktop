@@ -50,6 +50,7 @@ public static class Scenes
 {
     public static readonly Dictionary<string, string[]> Steps = new()
     {
+        ["meal"] = ["sniff", "eat", "lick", "wash"],
         ["stalk"] = ["stalk", "crouch", "wiggle", "leap", "whiff", "shake", "groom"],
         ["pillow"] = ["pillow", "knead", "curl", "doze", "fishdream"],
         ["hunt"] = ["hunt", "tailspin", "dizzy", "sit"],

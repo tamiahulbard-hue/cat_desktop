@@ -46,7 +46,7 @@ public sealed class PetEngine(IRandomSource random)
     Motion Advance(Motion m, Input input, Desktop d, double dt)
     {
         m.Sound = null;
-        if (input.Drag || input.Touch != null || input.Pause || !input.Auto || d.Locked || d.Full ||
+        if (input.Drag || input.Touch != null || input.Pause || (!input.Auto && m.Scene != "meal") || d.Locked || d.Full ||
             (input.Night && m.Scene != "bedtime") || (!input.Night && m.Scene == "bedtime")) m.Interrupt();
         if (d.Locked || d.Full) return m;
         var screen = d.Nearest(input.Drag ? input.X : m.X, input.Drag ? input.Y : m.Y);
@@ -153,13 +153,18 @@ public sealed class PetEngine(IRandomSource random)
         if (input.Touch != null && m.Side == 0)
         {
             m.Walking = false; m.Interacting = true; m.Sound = input.Touch; m.Sleeping = false;
+            if (input.Touch == "meal") return BeginScene("meal");
             return Pose(input.Touch, input.Touch switch { "eat" => 1.02, "stretch" => .96, _ => .96 });
         }
         if (m.Scene is { } scene)
         {
             if (m.Hold > 0) return m;
             var stages = Scenes.Steps[scene];
-            if (++m.Stage < stages.Length) return Pose(stages[m.Stage], .96);
+            if (++m.Stage < stages.Length)
+            {
+                if (scene == "meal" && m.Stage == 1) m.Sound = "eat";
+                return Pose(stages[m.Stage], .96);
+            }
             m.Interrupt();
         }
         if (m.Interacting && m.Hold > 0) return m;

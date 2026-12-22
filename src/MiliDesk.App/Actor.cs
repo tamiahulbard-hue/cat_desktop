@@ -21,6 +21,10 @@ internal sealed class Actor : Form
     Point? grab;
     Point press, at;
     double gx, gy;
+    readonly TouchGesture gesture = new();
+    readonly Feeding feeding = new();
+    double Now => Environment.TickCount64 * .001;
+    int lastX, lastAngle;
     protected override bool ShowWithoutActivation => true;
     protected override CreateParams CreateParams
     {
@@ -44,11 +48,12 @@ internal sealed class Actor : Form
         clip = book.Clips.GetValueOrDefault(State.Pose) ?? book.Clips["idle"];
         frame = clip.Id == "look" ? Math.Min(State.Gaze, clip.Frames.Length - 1) : clip.Frame(State.Pose == "walk" ? State.Stride * 22 : State.Age * 1000);
         var name = clip.Frames[frame];
-        if (image != name || flipped != State.Left || side != 48 * k)
+        int angle = drag ? (int)Math.Round(gesture.Swing) : 0;
+        if (lastAngle != angle || image != name || flipped != State.Left || side != 48 * k)
         {
             using var stream = book.Read(name);
             using var bmp = new Bitmap(stream);
-            surface.Draw(Handle, pos, 48 * k, bmp, State.Left);
+            surface.Draw(Handle, pos, 48 * k, bmp, State.Left, angle, (float)(gx * k), (float)(gy * k)); lastAngle = angle;
             image = name; flipped = State.Left; side = k * 48;
         }
         else if (pos != at) Native.Position(Handle, pos.X, pos.Y, side, side);
@@ -66,7 +71,12 @@ internal sealed class Actor : Form
     {
         var cfg = owner.Data;
         var cursor = Cursor.Position;
-        if (Held && (Math.Abs(cursor.X - press.X) + Math.Abs(cursor.Y - press.Y) > 5)) drag = true;
+        if (Held)
+        {
+            UpdateGesture(cursor, Math.Max(.01, steps * PetEngine.Dt));
+            if (!drag) { Draw(desk); return; }
+            Touch = null;
+        }
         var k = PetEngine.Pixels(desk.Nearest(cursor.X, cursor.Y), cfg.Size);
         for (int j = 0; j < steps; j++)
         {
@@ -75,21 +85,36 @@ internal sealed class Actor : Form
         }
         Draw(desk);
     }
-    public void Feed() { Touch = Pet.Feed() ? "eat" : "pout"; owner.Save(); }
+    void UpdateGesture(Point cursor, double dt)
+    {
+        double ratio = 96d / Math.Max(96, Native.GetDpiForWindow(Handle));
+        gesture.Move((cursor.X - press.X) * ratio, (cursor.Y - press.Y) * ratio, Now, (cursor.X - lastX) * ratio / dt);
+        drag = gesture.Dragging; lastX = cursor.X;
+    }
+    public void Feed()
+    {
+        if (Held || State.Scene == "meal") return;
+        if (feeding.Offer(Pet, Now) is { } action) { Touch = action; owner.Save(); }
+    }
     protected override void OnMouseDown(MouseEventArgs e)
     {
         if (e.Button != MouseButtons.Left || side == 0) return;
-        press = Cursor.Position; grab = e.Location; gx = e.X * 48d / side; gy = e.Y * 48d / side; Capture = true;
+        press = Cursor.Position; lastX = press.X; grab = e.Location;
+        gesture.Begin(clip.Region(frame, e.X * 96d / side, e.Y * 96d / side, flipped), Now); gx = e.X * 48d / side; gy = e.Y * 48d / side; Capture = true;
     }
     protected override void OnMouseUp(MouseEventArgs e)
     {
         if (e.Button == MouseButtons.Right) { owner.Menu(this); return; }
-        if (grab is not { } point) return;
-        if (!drag && Math.Abs(e.X - point.X) + Math.Abs(e.Y - point.Y) < 6)
+        if (!Held || e.Button != MouseButtons.Left) return;
+        var cursor = Cursor.Position; UpdateGesture(cursor, .016);
+        if (drag)
         {
-            Touch = Pet.React(clip.Region(frame, gx * 2, gy * 2, flipped), 1);
-            if (Touch == "pet") Pet.Stroke();
+            var k = PetEngine.Pixels(owner.World.Nearest(cursor.X, cursor.Y), owner.Data.Size);
+            State = engine.Step(State, new(true, cursor.X + (24 - gx) * k, cursor.Y + (44 - gy) * k), owner.World);
+            var w = owner.World.Nearest(cursor.X, cursor.Y).Work;
+            Pet.Habits.Place((State.X - w.L) / Math.Max(1, w.Width));
         }
+        Touch = gesture.Release(Pet, Now);
         grab = null; drag = false; Capture = false; owner.Save();
     }
     protected override void OnMouseCaptureChanged(EventArgs e) { if (!Capture) { grab = null; drag = false; } }

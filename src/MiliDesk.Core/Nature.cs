@@ -10,6 +10,11 @@ public sealed partial class Care
     public string React(string area, int streak) => streak >= 5 ? "pout" : area switch
     {
         "head" => "pet",
+        "ear" => "listen",
+        "cheek" => "nuzzle",
+        "chin" => "rub",
+        "back" => "stretch",
+        "paw" => "wave",
         "tail" => "tailtap",
         _ => Bond >= 60 ? "belly" : "startle"
     };

@@ -42,6 +42,7 @@ internal sealed partial class Session : ApplicationContext
     public Profile Data { get; }
     readonly Probe probe = new();
     Desktop desktop;
+    internal Desktop World => desktop;
     readonly List<Actor> actors = [];
     readonly NotifyIcon tray;
     readonly Icon icon;

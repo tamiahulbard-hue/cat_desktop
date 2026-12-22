@@ -18,7 +18,7 @@ internal sealed class Surface : IDisposable
     [DllImport("user32.dll", SetLastError = true)] static extern bool UpdateLayeredWindow(nint hwnd, nint dst, ref Point pos, ref Size size, nint src, ref Point origin, int key, ref Blend blend, int flags);
     nint dc, dib, previous;
     Bitmap? buffer;
-    public void Draw(nint handle, Point at, int side, Bitmap sprite, bool left)
+    public void Draw(nint handle, Point at, int side, Bitmap sprite, bool left, int angle, float x, float y)
     {
         if (buffer?.Width != side)
         {
@@ -36,6 +36,7 @@ internal sealed class Surface : IDisposable
             g.InterpolationMode = InterpolationMode.NearestNeighbor;
             g.PixelOffsetMode = PixelOffsetMode.Half;
             g.Clear(Color.Transparent);
+            if (angle != 0) { g.TranslateTransform(x, y); g.RotateTransform(angle); g.TranslateTransform(-x, -y); }
             if (left) { g.TranslateTransform(side, 0); g.ScaleTransform(-1, 1); }
             g.DrawImage(sprite, new Rectangle(0, 0, side, side), 0, 0, 96, 96, GraphicsUnit.Pixel);
         }
