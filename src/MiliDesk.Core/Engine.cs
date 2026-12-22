@@ -8,11 +8,11 @@ public struct Motion(double x, double y)
     public void Interrupt() { if (Scene != null) { Scene = null; Hold = 0; Stage = 0; Wait = 4; } }
     public string Pose = "idle";
     public int Side, Gaze;
-    public double JumpTime, OriginX, OriginY, GoalY, SlideSpeed;
+    public double Pace, JumpTime, OriginX, OriginY, GoalY, SlideSpeed;
     public nint Goal;
     public Platform? Anchor;
     public bool NoSpace;
-    public bool Wrap, Slip, Missed, Interacting;
+    public bool EdgeVisit, Slip, Missed, Interacting;
     public bool Left, Bounced, Walking, Sleeping, Following;
     public string? Sound;
     public bool Moving => JumpTime > 0 || SlideSpeed > 0 || Walking || Pose is "lift" or "fall" or "land" or "climb" or "vault";
@@ -55,6 +55,7 @@ public sealed class PetEngine(IRandomSource random)
         double lo = w.L + b, hi = Math.Max(lo, w.R - b), ceiling = Math.Min(w.B, w.T + h);
         double speed = 52 * dpi * dt;
         m.Age += dt;
+        if (!m.Walking) m.Pace = 0;
         m.Cool -= dt;
         m.Hold -= dt;
         if (m.Hold <= 0) m.Interacting = false;
@@ -72,14 +73,16 @@ public sealed class PetEngine(IRandomSource random)
         }
         if (input.Drag)
         {
-            m.Interacting = m.Missed = m.Slip = false; m.Wrap = false; m.JumpTime = m.SlideSpeed = 0; m.X = input.X; m.Y = input.Y; m.Anchor = null; m.Side = 0; m.Walking = m.Bounced = false; m.Hold = m.V = 0;
+            m.Interacting = m.Missed = m.Slip = false; m.EdgeVisit = false; m.JumpTime = m.SlideSpeed = 0; m.X = input.X; m.Y = input.Y; m.Anchor = null; m.Side = 0; m.Walking = m.Bounced = false; m.Hold = m.V = m.Pace = 0;
             return Pose("lift");
         }
         bool fits = d.Front is { Area: var r } && r.T >= ceiling && r.T < w.B && r.Width >= 2 * b && r.B > r.T && r.L >= w.L && r.R <= w.R;
         if (m.JumpTime > 0)
         {
-            double t = Math.Min(1, m.JumpTime / .55);
-            if (!fits || d.Front!.Handle != m.Goal || d.Front.Area.T != m.GoalY || m.Target < d.Front.Area.L + b || m.Target > d.Front.Area.R - b)
+            if (m.JumpTime < .16 && fits && input.Auto && input.Climb)
+            { m.JumpTime += dt; return Pose("crouch"); }
+            double t = Math.Clamp((m.JumpTime - .16) / .55, 0, 1);
+            if (!input.Climb || !input.Auto || !fits || d.Front!.Handle != m.Goal || d.Front.Area.T != m.GoalY || m.Target < d.Front.Area.L + b || m.Target > d.Front.Area.R - b)
             {
                 m.Missed = true; m.JumpTime = 0; m.V = 0;
             }
@@ -97,14 +100,16 @@ public sealed class PetEngine(IRandomSource random)
             if (Math.Abs(m.Y - goal.Area.T) < 95 * dpi && Math.Abs(dest - m.X) > 25 * dpi && Math.Abs(dest - m.X) < 250 * dpi)
             {
                 m.Interrupt(); m.OriginX = m.X; m.OriginY = m.Y; m.Target = dest; m.GoalY = goal.Area.T; m.Goal = goal.Handle;
-                m.Left = dest < m.X; m.Walking = false; m.Anchor = null; m.JumpTime = dt; m.Hold = 0; return Pose("jump");
+                m.Left = dest < m.X; m.Walking = false; m.Anchor = null; m.JumpTime = dt; m.Hold = 0; return Pose("crouch");
             }
         }
         if (m.Anchor is Platform prev)
         {
-            if (fits && d.Front is Platform p && p.Handle == prev.Handle && Math.Abs(p.Area.L - prev.Area.L) < 350 * dpi && Math.Abs(p.Area.T - prev.Area.T) < 350 * dpi)
+            if ((m.Side == 0 || input.Climb && input.Auto) && fits && d.Front is Platform p && p.Handle == prev.Handle && Math.Abs(p.Area.L - prev.Area.L) < 350 * dpi && Math.Abs(p.Area.T - prev.Area.T) < 350 * dpi)
             {
-                m.X += m.Side > 0 ? p.Area.R - prev.Area.R : p.Area.L - prev.Area.L;
+                double shift = m.Side > 0 ? p.Area.R - prev.Area.R : p.Area.L - prev.Area.L;
+                m.X += shift;
+                if (m.Walking) m.Target += shift;
                 m.Y += p.Area.T - prev.Area.T;
                 if (input.Needs != null && input.Auto && m.Side == 0 && !input.Pause && !input.Night && !m.Interacting &&
                     m.Scene == null && Math.Abs(p.Area.L - prev.Area.L) > 14 * dpi) Pose("balance", .72);
@@ -134,9 +139,9 @@ public sealed class PetEngine(IRandomSource random)
             if (hit != null || next >= w.B)
             {
                 m.Y = hit?.Area.T ?? w.B;
-                if (!m.Bounced && m.V > 160 * dpi)
+                if (!m.Bounced && m.V > 300 * dpi)
                 {
-                    m.Bounced = true; m.V *= -.16; m.Sound = "land"; return Pose("fall");
+                    m.Bounced = true; m.V *= -.12; m.Sound = "land"; return Pose("fall");
                 }
                 m.Anchor = hit; m.V = 0; m.Bounced = false; m.Wait = 2;
                 if (m.Missed) { m.Slip = m.Missed = false; if (input.Auto && !input.Pause && !input.Night) return BeginScene("miss"); return Pose("stumble", .96); }
@@ -144,7 +149,7 @@ public sealed class PetEngine(IRandomSource random)
             }
             m.Y = next; return Pose(m.Slip && m.V >= 0 && m.V < 210 * dpi ? "hang" : "fall");
         }
-        if (input.Pause || !input.Auto || input.Night) m.Wrap = false;
+        if (input.Pause || !input.Auto || input.Night) m.EdgeVisit = false;
         if (input.Touch != null && m.Side == 0)
         {
             m.Walking = false; m.Interacting = true; m.Sound = input.Touch; m.Sleeping = false;
@@ -175,7 +180,9 @@ public sealed class PetEngine(IRandomSource random)
                 m.Y = Math.Max(wall.Area.T, m.Y - speed);
                 return Pose(m.Y > wall.Area.T ? "climb" : "vault");
             }
-            m.X -= m.Side * 2 * b / 33;
+            double t = Math.Clamp(m.Age / .55, 0, 1);
+            double edge = m.Side < 0 ? wall.Area.L : wall.Area.R;
+            m.X = edge + m.Side * b * (1 - 2 * t * t * (3 - 2 * t));
             if (m.Age < .55) return m;
             m.X = m.Side < 0 ? wall.Area.L + b : wall.Area.R - b;
             m.Side = 0; m.Wait = 6; return Pose("idle");
@@ -192,7 +199,7 @@ public sealed class PetEngine(IRandomSource random)
             if (input.Needs.Temper == Temper.Timid && input.PointerSpeed > 480)
             {
                 m.Target = Math.Clamp(m.X - (dx >= 0 ? 1 : -1) * 120 * dpi, lo, hi); m.Walking = true;
-                m.Following = m.Wrap = false; m.Left = m.Target < m.X; m.Cool = 7; return Pose("sidestep", .48);
+                m.Following = m.EdgeVisit = false; m.Left = m.Target < m.X; m.Cool = 7; return Pose("sidestep", .48);
             }
             if (input.Needs.Temper == Temper.Playful && m.Near > .6 && !input.Needs.Hungry && input.Needs.Energy >= 22)
             {
@@ -216,12 +223,18 @@ public sealed class PetEngine(IRandomSource random)
         {
             m.Target = Math.Clamp(m.Target, lo, hi);
             double delta = m.Target - m.X;
-            if (Math.Abs(delta) <= speed || (m.Following && (!near || Math.Abs(dx) <= (64) * dpi)))
+            double acceleration = 320 * dpi;
+            m.Pace = Math.Min(m.Pace + acceleration * dt, Math.Min(speed / dt, Math.Sqrt(2 * acceleration * Math.Abs(delta))));
+            speed = m.Pace * dt;
+            if (Math.Abs(delta) <= Math.Max(.05, speed) || (m.Following && (!near || Math.Abs(dx) <= (64) * dpi)))
             {
-                m.Walking = false; m.Wait = random.Next(6, 19);
-                if (m.Wrap && m.Anchor == null && !m.Following)
+                if (!m.Following) m.X = m.Target;
+                m.Walking = false; m.Pace = 0; m.Wait = random.Next(6, 19);
+                if (m.EdgeVisit && m.Anchor == null && !m.Following)
                 {
-                    m.Wrap = false; m.X = m.Left ? hi : lo; m.Target = m.X + (m.Left ? -1 : 1) * Math.Min(100 * dpi, hi - lo);
+                    m.EdgeVisit = false; m.X = m.Target;
+                    m.Left = !m.Left;
+                    m.Target = Math.Clamp(m.X + (m.Left ? -1 : 1) * 100 * dpi, lo, hi);
                     m.Walking = true; return Pose("peek", .75);
                 }
                 return Pose("idle");
@@ -279,9 +292,9 @@ public sealed class PetEngine(IRandomSource random)
                 return Pose(activity, activity == "nap" ? 4 : .96);
             }
             if (d.Idle >= 90 && random.Next(0, 3) != 0) return Pose(new[] { "ball", "lick", "stretch" }[random.Next(0, 3)], 1.15);
-            m.Wrap = input.Needs != null && m.Anchor == null && random.Next(0, 20) == 0;
-            m.Target = m.Wrap ? (m.X > (lo + hi) / 2 ? hi : lo) : lo + (hi - lo) * random.Next(0, 101) / 100;
-            if (!m.Wrap && m.Anchor == null && input.Needs?.Habits is { Enabled: true, Drops: >= 3 } habits && random.Next(0, 100) < 55)
+            m.EdgeVisit = input.Needs != null && m.Anchor == null && random.Next(0, 20) == 0;
+            m.Target = m.EdgeVisit ? (m.X > (lo + hi) / 2 ? hi : lo) : lo + (hi - lo) * random.Next(0, 101) / 100;
+            if (!m.EdgeVisit && m.Anchor == null && input.Needs?.Habits is { Enabled: true, Drops: >= 3 } habits && random.Next(0, 100) < 55)
                 m.Target = lo + (hi - lo) * habits.Spot;
             m.Walking = Math.Abs(m.Target - m.X) > 10 * dpi; m.Following = false;
             if (m.Walking && m.Left != (m.Target < m.X)) { m.Left = !m.Left; return Pose("turn", .33); }
