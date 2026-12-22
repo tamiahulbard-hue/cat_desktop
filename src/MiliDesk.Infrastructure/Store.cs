@@ -91,7 +91,7 @@ public sealed partial class Store : IPetStore, IDisposable
     {
         var p = Get<Preferences>("preferences") ?? new();
         var c = Get<Care>("pet_state") ?? new();
-        if (string.IsNullOrWhiteSpace(p.Name) || p.Family is not { Others: not null, Outside: not null, Bonds: not null } f ||
+        if (p.Landscape?.Calendar == null || string.IsNullOrWhiteSpace(p.Name) || p.Family is not { Others: not null, Outside: not null, Bonds: not null } f ||
             f.Others.ContainsKey(f.Active) || f.Outside.Count > 2 || f.Outside.Any(id => !f.Others.ContainsKey(id)) ||
             f.Others.Values.Any(r => r == null || r.Pet == null))
             throw new InvalidDataException("伙伴存档不完整");

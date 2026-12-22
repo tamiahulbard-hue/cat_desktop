@@ -279,6 +279,7 @@ public sealed partial class Pet
         Check(settings, "静音", prefs.Mute, v => { prefs.Mute = v; Save(); });
         Check(settings, "安静模式", prefs.Quiet, v => { prefs.Quiet = v; Save(); });
         Check(settings, "减少动态，停止自主走动", prefs.Still, v => { auto = !(prefs.Still = v); Save(); });
+        AirSettings();
         Check(settings, "全屏时自动隐藏", prefs.HideFullscreen, v => { prefs.HideFullscreen = v; sampled = 0; Save(); });
         Check(settings, "攀爬窗口", climb, v => { climb = prefs.Climb = v; Save(); });
         Check(settings, "大字模式", prefs.Large, v => { prefs.Large = v; panel!.FontSize = v ? 17 : 14; Save(); });

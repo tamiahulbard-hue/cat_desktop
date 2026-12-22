@@ -125,6 +125,11 @@ public sealed partial class Pet : Window
                 foreach (int id in Enumerable.Range(0, 6)) { pet.cat.Home.Room = id; pet.cat.Home.Place(7, 100, 75); pet.UpdateHome(); pet.RefreshLayout(); }
                 foreach (var id in Enum.GetValues<ToyKind>()) { pet.Spawn(id); pet.UpdateProp(.03); pet.RemoveProp(); }
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" hub={pet.tabs.Items.Count == 7 && pet.furnishings.Children.Count == 1}");
+                pet.prefs.Landscape.Enabled = true; pet.prefs.Quiet = false; pet.night = pet.focus = pet.paused = false;
+                foreach (var mode in Enum.GetValues<Season>()) { pet.ClearAir(); pet.prefs.Landscape.Scene = mode; pet.UpdateAir(); }
+                var fxOk = pet.air?.IsVisible == true;
+                pet.prefs.Landscape.Enabled = false; pet.UpdateAir();
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" effects={fxOk && pet.air == null}");
                 pet.switching = true; pet.panel?.Close(); pet.switching = false;
                 pet.Welcome(); pet.Welcome(true);
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" adoption={!pet.prefs.First && pet.prefs.Family.Active == 0}");

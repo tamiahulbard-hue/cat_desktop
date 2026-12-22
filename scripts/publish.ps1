@@ -19,6 +19,7 @@ foreach($id in 0..6){$required+="assets\studio\nav$id.png"}
 foreach($id in 2..5){$required+="assets\workshop\friend$id.milipack"}
 foreach($id in 0..10){$required+="assets\studio\item$id.png"}
 foreach($id in 1..5){foreach($light in 'day','night','rain'){$required+="assets\studio\room$id$light.png"}}
+foreach($fx in 'Sprout','Butterfly','Sun','Moon','Glow','Leaf','Snow','Umbrella','Puddle','Lantern','Cake','Pumpkin','Stocking','Print'){foreach($i in 0..3){$required+="assets\studio\fx$fx$i.png"}}
 $actions = Get-Content -LiteralPath "$out\assets\cats\mili\actions.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 foreach ($action in $actions) {
     foreach ($frame in $action.frames) { $required += "assets\cats\mili\$frame" }

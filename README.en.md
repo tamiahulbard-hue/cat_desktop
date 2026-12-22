@@ -15,3 +15,7 @@ Setup follows the project version. Read-only and damaged profiles are protected.
 ### v2.1.0
 
 The dashboard shows current intentions and needs. Sleep, play, a focus timer and your pet's habits guide autonomous behavior. Settings can clear learned preferences.
+
+### v2.2.0
+
+Enable desktop seasons in Settings. Pick a simulated scene or use the clock and a fresh weather cache. Effects can be cleared for ten minutes and require no additional network access.

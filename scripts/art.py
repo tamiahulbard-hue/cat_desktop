@@ -1,6 +1,8 @@
 from sprites import build,root
 import math, wave, struct
 build()
+import seasons
+seasons.build()
 import toys
 toys.build()
 import studio
