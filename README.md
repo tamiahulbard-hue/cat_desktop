@@ -71,3 +71,7 @@ Windows 11 x64、PowerShell、.NET SDK 10.0.405，首次还原需要 NuGet。仓
 MiliDesk is an offline-first pixel cat for Windows 11 x64. Drag it onto window edges, pet it, or start a focus session from a task. Optional weather and user-funded OpenAI chat are off until configured. Extract the entire self-contained archive. The tray icon recalls the cat and disables click-through. See [English overview](README.en.md).
 
 代码拟采用 MIT，原创视觉和音频单独见 [素材许可](assets/LICENSE.md)。第三方组件见 [声明](THIRD_PARTY_NOTICES.md)。公开前需确认权属、许可与发布仓库。
+
+## v1.6.0 · 性格和连续动作
+
+设置中选择日常性格，独立控制时段、摸头、摆放偏好的学习与清除。米粒新增追蝶、踩奶入睡、鼠标伏击、失足回望等动作，合计 82 组 653 帧。旧版工坊包继续使用原帧上限。

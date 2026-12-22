@@ -73,7 +73,7 @@ public sealed partial class Pet
         }
         var r = Row(home);
         Btn(r, "喂食", Feed, true);
-        Btn(r, "玩耍", () => { Wake(); cat.Journal.Record("play", clock.UtcNow.ToLocalTime()); cat.Boredom = 0; touch = "butterfly"; });
+        Btn(r, "玩耍", () => { Wake(); RecordPlay(); cat.Boredom = 0; touch = "butterfly"; });
         Btn(r, "摸摸", Stroke); Btn(r, "回桌面", () => { Outside(); panel!.Close(); Recall(); });
         wallet = Label(home, "", true);
         Label(home, "每天相伴 +1，完成一轮专注 +2。拥有的物品可免费换回。");

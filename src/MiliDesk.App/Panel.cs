@@ -252,6 +252,11 @@ public sealed partial class Pet
             english = prefs.English = !english; Save(); panel!.Close();
         });
         Label(settings, "米粒的生活", true);
+        Label(settings, english?"Offline temperament":"日常性格 · 离线生效",true);
+        var nature = Add(settings,new ComboBox{ItemsSource=english ? new[]{"Clingy","Aloof","Foodie","Timid","Playful","Lazy"} : new[]{"黏人","高冷","贪吃","胆小","调皮","慵懒"},SelectedIndex=(int)cat.Temper});
+        nature.SelectionChanged+=(_,_)=>{cat.Temper=(Temper)nature.SelectedIndex;motion.Interrupt(); Save();};
+        Check(settings,english?"Learn times, petting and preferred side":"学习互动时段、摸头和摆放位置",cat.Habits.Enabled,v=>{cat.Habits.Enabled=v;Save();});
+        Btn(settings,english?"Forget habits":"清除已学的习惯",()=>{cat.Habits=new(){Enabled=cat.Habits.Enabled};Save();Say(english?"Habits cleared":"习惯已清除");});
         Label(settings, "名字");
         var name = Field(settings, prefs.Name); name.MaxLength = 12;
         Label(settings, "睡觉与起床时间   ·   24 小时制");

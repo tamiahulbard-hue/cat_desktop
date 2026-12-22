@@ -21,7 +21,7 @@ def build():
         def flower(x,y):
             for dx,dy in [(0,-4),(0,4),(-4,0),(4,0)]:oval(x+dx,y+dy,3,3,'#FFEBF6',pink)
             oval(x,y,3,3,'#FFCB67','#D58A47')
-        for act in actions:
+        for act in actions[:47]:  # v1 packs support 512 frames
             a=act['id'];heads=[]
             for i,file in enumerate(act['frames']):
                 im=Image.new('RGBA',(96,96));d=ImageDraw.Draw(im)

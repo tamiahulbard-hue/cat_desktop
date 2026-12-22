@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using MiliDesk.Core;
 
@@ -21,8 +21,8 @@ public sealed partial class Store : IPetStore, IDisposable
             db.Open();
             using var cmd = db.CreateCommand(); cmd.CommandText = "PRAGMA user_version";
             var version = (long)cmd.ExecuteScalar()!;
-            if (version > 1) throw new InvalidDataException("存档版本过新");
-            if (version == 0)
+            if (version > 2) throw new InvalidDataException("存档版本过新");
+            if (version < 2)
             {
                 if (existing)
                 {
@@ -31,12 +31,12 @@ public sealed partial class Store : IPetStore, IDisposable
                 }
                 using var tx = db.BeginTransaction();
                 cmd.Transaction = tx;
-                foreach (string name in Tables)
+                if (version == 0) foreach (string name in Tables)
                 {
                     cmd.CommandText = $"CREATE TABLE {name}(id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)))";
                     cmd.ExecuteNonQuery();
                 }
-                cmd.CommandText = "PRAGMA user_version=1"; cmd.ExecuteNonQuery(); tx.Commit();
+                cmd.CommandText = "PRAGMA user_version=2"; cmd.ExecuteNonQuery(); tx.Commit();
             }
         }
         catch { db.Dispose(); throw; }

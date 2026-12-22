@@ -108,7 +108,9 @@ public sealed partial class Pet
                 string reaction = cat.React(area, taps);
                 if (reaction == "pet") Stroke(); else { Wake(); touch = reaction; }
             }
-            else if (grab != null) { drag = true; UpdatePet(PetEngine.Dt); }
+            else if (grab != null) { drag = true; UpdatePet(PetEngine.Dt);
+                var work=desktop.Nearest(p.X,p.Y).Work;
+                cat.Habits.Place((p.X-work.L)/(double)Math.Max(1,work.Width)); }
             ReleaseMouseCapture();
         };
         LostMouseCapture += (_, _) => { grab = null; drag = false; };
@@ -140,11 +142,16 @@ public sealed partial class Pet
         if (!toy.IsVisible) toy.Show();
         Native.Place(new System.Windows.Interop.WindowInteropHelper(toy).Handle, p.X + 3, p.Y + 3, (int)(36 * desktop.Nearest(p.X, p.Y).Dpi));
     }
+    void RecordPlay(){
+        var t=clock.UtcNow.ToLocalTime();
+        var prior=cat.Journal.LastPlay;cat.Journal.Record("play",t);
+        if(prior!=cat.Journal.LastPlay)cat.Habits.Learn(t,false);
+    }
     void UpdatePet(double elapsed)
     {
         if (desktop.Full || desktop.Locked || hidden)
         {
-            toy?.Hide(); if (IsMouseCaptured) ReleaseMouseCapture();
+            motion.Interrupt(); toy?.Hide(); if (IsMouseCaptured) ReleaseMouseCapture();
             if (IsVisible) Hide(); return;
         }
         if (!IsVisible && !inside) { Show(); left = int.MinValue; Topmost = false; Topmost = true; }
@@ -160,9 +167,9 @@ public sealed partial class Pet
         while (accum >= PetEngine.Dt)
         {
             var prior = motion.Pose;
-            motion = engine.Step(motion, new(drag, x, y, touch, night, focus, paused, size, auto && !inside, climb, cat, wand && !inside, speed), desktop);
+            motion = engine.Step(motion, new(drag, x, y, touch, night, focus, paused, size, auto && !inside, climb, cat, wand && !inside, speed, DateTime.Now.Hour), desktop);
             if (prior == "vault" && motion.Pose == "idle") cat.Journal.Record("climb", clock.UtcNow.ToLocalTime());
-            if (prior != motion.Pose && motion.Pose == "chase" && wand) cat.Journal.Record("play", clock.UtcNow.ToLocalTime());
+            if (prior != motion.Pose && motion.Pose == "chase" && wand) RecordPlay();
             if (motion.Sound != null) { Play(motion.Sound); if (motion.Sound == touch) touch = null; }
             accum -= PetEngine.Dt;
         }
