@@ -23,8 +23,8 @@ public sealed partial class Store : IPetStore, IDisposable
             db.Open();
             using var cmd = db.CreateCommand(); cmd.CommandText = "PRAGMA user_version";
             var version = (long)cmd.ExecuteScalar()!;
-            if (version > 6) throw new InvalidDataException("存档版本过新");
-            if (version < 6)
+            if (version > 7) throw new InvalidDataException("存档版本过新");
+            if (version < 7)
             {
                 if (existing)
                 {
@@ -38,7 +38,7 @@ public sealed partial class Store : IPetStore, IDisposable
                     cmd.CommandText = $"CREATE TABLE {name}(id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)))";
                     cmd.ExecuteNonQuery();
                 }
-                cmd.CommandText = "PRAGMA user_version=6"; cmd.ExecuteNonQuery(); tx.Commit();
+                cmd.CommandText = "PRAGMA user_version=7"; cmd.ExecuteNonQuery(); tx.Commit();
             }
         }
         catch { db.Dispose(); throw; }
@@ -91,14 +91,14 @@ public sealed partial class Store : IPetStore, IDisposable
     {
         var p = Get<Preferences>("preferences") ?? new();
         var c = Get<Care>("pet_state") ?? new();
-        if (p.Trips == null || p.Theatre?.Album == null || p.Landscape?.Calendar == null || string.IsNullOrWhiteSpace(p.Name) || p.Family is not { Others: not null, Outside: not null, Bonds: not null } f ||
+        if (p.Forest?.Trees == null || p.Trips == null || p.Theatre?.Album == null || p.Landscape?.Calendar == null || string.IsNullOrWhiteSpace(p.Name) || p.Family is not { Others: not null, Outside: not null, Bonds: not null } f ||
             f.Others.ContainsKey(f.Active) || f.Outside.Count > 2 || f.Outside.Any(id => !f.Others.ContainsKey(id)) ||
             f.Others.Values.Any(r => r == null || r.Pet == null))
             throw new InvalidDataException("伙伴存档不完整");
         f.Upgrade(); p.Trips.Validate(f);
         foreach (var pet in f.Others.Values.Select(r => r.Pet).Append(c))
         {
-            if (pet.Habits?.Play?.Length != 24 || pet.Habits.Focus?.Length != 24 || pet.Habits.Toys?.Length != 6 || pet.Journal?.Pages == null || pet.Home == null)
+            if (pet.Habits?.Play?.Length != 24 || pet.Habits.Focus?.Length != 24 || pet.Habits.Toys?.Length != 6 || pet.Journal?.Pages == null || pet.Home?.Games == null)
                 throw new InvalidDataException("成长记录不完整");
         }
         c.Advance(clock.UtcNow, p, clock.Zone);

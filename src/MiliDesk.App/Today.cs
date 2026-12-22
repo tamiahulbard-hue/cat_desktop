@@ -55,8 +55,7 @@ public sealed partial class Pet
         if (plan.Rounds > before)
         {
             if (buddies.Count > 0) finishedTogether = clock.Seconds + 90;
-            var finished = plan.History[^1].End?.ToLocalTime() ?? local;
-            cat.Journal.Record("focus", finished, 25); cat.Habits.Learn(finished, true); cat.Home.Grow(cat.Journal.FocusMinutes); if (panel != null) RefreshLayout();
+            prefs.Forest.Plant(plan.History[^1], cat, clock.Zone); if (panel != null) RefreshLayout();
             cat.Bond = Math.Min(100, cat.Bond + 2); cat.Home.Reward(DateOnly.FromDateTime(local.Date), plan.Rounds);
         }
         focus = plan.Focused;
@@ -149,6 +148,7 @@ public sealed partial class Pet
     }
     void BuildToday()
     {
+        Btn(today, english ? "Focus forest" : "专注森林", Forest, true);
         countdown = Label(today, "", true); buttons = Row(today); pending = Label(today, ""); RenderClock();
         Editor(today); Check(today, "只看今天、逾期与无期限", filtering, v => { filtering = v; RenderTasks(); });
         tasks = Add(today, new StackPanel()); RenderTasks();

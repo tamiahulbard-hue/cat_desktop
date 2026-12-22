@@ -154,7 +154,8 @@ public sealed partial class Pet : Window
                 pet.LaunchTrip([0, 2], 1, 0, true); pet.TravelMenu();
                 var trip = pet.prefs.Trips.Current!;
                 pet.TickTravel(trip.Due, null); pet.TickTravel(trip.Due, null);
-                pet.TravelMenu();
+                pet.TravelMenu(); pet.Arcade(); pet.Forest();
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" grove={pet.prefs.Forest.Trees.Count == 1}");
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" travel={pet.prefs.Trips.Cards.Count == 1 && pet.prefs.Trips.Current == null}");
                 pet.switching = true; pet.panel?.Close(); pet.switching = false;
                 pet.Welcome(); pet.Welcome(true);

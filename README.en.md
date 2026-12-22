@@ -31,3 +31,7 @@ Watch or rehearse thirty short plays in Room → Mini theatre. Save a six-second
 ### v2.5.0
 
 Send one or two pets on six different trips. Recall them from the system tray or let them bring home postcards and souvenirs. Focus sessions can complete an expedition early.
+
+### v2.6.0
+
+Play Fishing, Catch, Jump and Hide and Seek under Room → Games. Each round lasts 45 seconds. P pauses and Escape quits. Focus Forest in Today tracks newly completed sessions.
