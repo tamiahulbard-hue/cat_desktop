@@ -7,6 +7,8 @@ import toys
 toys.build()
 import workshop
 workshop.build()
+import family
+family.build()
 import demo
 demo.build()
 audio = root / 'assets/audio'

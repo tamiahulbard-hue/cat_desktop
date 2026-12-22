@@ -13,7 +13,7 @@ public sealed partial class Pet
 {
     record Skin(ResourcePack Data, Dictionary<string, BitmapSource> Images);
     Skin? skin;
-    string CustomPath => Path.Combine(folder, "active.milipack");
+    string CustomPath => SkinPath(prefs.Family.Active);
     string RabbitPath => Path.Combine(Assets, "workshop", "snowdrop.milipack");
     const string Repo = "https://github.com/tamiahulbard-hue/cat_desktop";
     Skin ReadPack(byte[] bytes)
@@ -48,7 +48,7 @@ public sealed partial class Pet
     {
         try
         {
-            if (File.Exists(CustomPath)) skin = ReadPack(ReadBytes(CustomPath));
+            skin=Look(prefs.Family.Active);
         }
         catch { skin = null; }
     }
@@ -60,7 +60,7 @@ public sealed partial class Pet
             var tmp = CustomPath + ".tmp"; File.WriteAllBytes(tmp, bytes); File.Move(tmp, CustomPath, true);
         }
         else File.Delete(CustomPath);
-        skin = next; frame = -1; Draw(); UpdateHome(); Forget();
+        skin = next ?? Look(prefs.Family.Active); frame = -1; Draw(); UpdateHome(); Forget();
         if (next?.Data.Info.Greeting is { } hello) { greeting = hello; RenderChat(); }
         Save();
     }

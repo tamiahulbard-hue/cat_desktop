@@ -30,7 +30,7 @@ public sealed partial class Pet
     void LoadChat()
     {
         greeting = skin?.Data.Info.Greeting ?? Hello(); vault = new(folder); service = new(http, vault, db, clock);
-        try { memories = db.Memories(vault); } catch { unreadable = true; }
+        try { memories = db.Memories(vault,prefs.Family.Key); } catch { unreadable = true; }
         prefs.Activity.Interaction = clock.UtcNow;
     }
     void CancelChat()
@@ -137,7 +137,7 @@ public sealed partial class Pet
     }
     void PersistMemories()
     {
-        Forget(); _ = db.SaveMemories(memories, vault);
+        Forget(); _ = db.SaveMemories(memories, vault,prefs.Family.Key);
     }
     void EditMemory(Memory? old, string text)
     {

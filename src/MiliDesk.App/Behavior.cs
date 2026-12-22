@@ -28,6 +28,7 @@ public sealed partial class Pet
         {
             [english ? model.Caption : $"{prefs.Name}   心情 {cat.Mood:F0}   饱腹 {cat.Food:F0}"] = () => Open(1),
             [wand ? "收起逗猫棒" : "逗猫棒"] = () => { wand = !wand; Wake(); Say(wand ? "在我附近移动鼠标，右键可以收起逗猫棒" : "下次再玩吧！"); },
+            [english?"Family":"伙伴家庭"]=FamilyMenu,
             [english?"Toys and boundaries":"玩具与禁入区"] = Playground,
             ["米粒的小屋"] = EnterRoom,
             ["创意工坊"] = () => { Open(3); Workshop(); },
@@ -151,7 +152,7 @@ public sealed partial class Pet
     }
     void UpdatePet(double elapsed)
     {
-        UpdateProp(elapsed);
+        UpdateProp(elapsed);StepBuddies(elapsed);
         if (desktop.Full || desktop.Locked || hidden)
         {
             motion.Interrupt(); toy?.Hide(); if (IsMouseCaptured) ReleaseMouseCapture();
@@ -183,7 +184,7 @@ public sealed partial class Pet
     {
         Recall();
         if (cat.X is double x && desktop.Screens.Any(s => s.Id == cat.Monitor)) motion = new(x, cat.Y);
-        last = settled = clock.Seconds;
+        last = settled = clock.Seconds;RebuildBuddies();
         if (prefs.First)
         {
             if (!prefs.Still)
@@ -212,7 +213,7 @@ public sealed partial class Pet
     }
     void Finish()
     {
-        RemoveProp();toy?.Close(); CloseData();
+        ClearBuddies();RemoveProp();toy?.Close(); CloseData();
         SystemEvents.SessionSwitch -= Session;
         SystemEvents.DisplaySettingsChanged -= Display;
         SystemEvents.PowerModeChanged -= Power;

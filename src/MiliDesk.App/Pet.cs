@@ -110,6 +110,12 @@ public sealed partial class Pet : Window
                 pet.Workshop();
                 pet.ApplySkin(null, null);
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" reset={pet.skin == null && !File.Exists(pet.CustomPath)}");
+                var f=pet.prefs.Family;
+                foreach(int id in new[]{2,3}){f.Adopt(id,Family.Names[id],DateOnly.FromDateTime(DateTime.Today),1); f.Invite(id);}
+                pet.RebuildBuddies();pet.StepBuddies(.02);
+                bool both=pet.buddies.Count==2 && pet.buddies.All(b=>b.Art.Source!=null||pet.desktop.Full);
+                pet.SwitchTo(2);pet.SwitchTo(0);
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory,"smoke.log"),$" family={both && f.Active==0}");
                 pet.Exit();
             };
             end.Start();
@@ -165,7 +171,7 @@ public sealed partial class Pet : Window
         if (panel != null && roomCat != null) roomCat.Source = picture.Source;
         picture.RenderTransform = new ScaleTransform(mirror ? -1 : 1, 1);
     }
-    void SetPass(bool value) { pass = value; Native.Pass(hwnd, value);if(propWindow is {IsLoaded:true})Native.Pass(new WindowInteropHelper(propWindow).Handle,value); }
+    void SetPass(bool value) { foreach(var b in buddies)if(b.Window.IsLoaded)Native.Pass(new WindowInteropHelper(b.Window).Handle,value);pass = value; Native.Pass(hwnd, value);if(propWindow is {IsLoaded:true})Native.Pass(new WindowInteropHelper(propWindow).Handle,value); }
     void Toggle() { hidden = !hidden; if (hidden) Hide(); else Show(); }
     bool exiting;
     void Exit()

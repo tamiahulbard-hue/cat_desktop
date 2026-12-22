@@ -22,10 +22,11 @@ public sealed partial class Pet
         }
         return b;
     }
-    ImageSource Decorate(BitmapSource face, ActionSet action, int i)
+    ImageSource Decorate(BitmapSource face, ActionSet action, int i,Care? owner=null,Skin? style=null)
     {
-        int outfit = cat.Home.Costume;
-        var accessory = skin?.Data.Info.Accessory;
+        int outfit = (owner??cat).Home.Costume;
+        if(owner==null)style=skin;
+        var accessory = style?.Data.Info.Accessory;
         if ((outfit <= 0 && accessory == null) || outfit > 8 || action.Id == "roll") return face;
         var pos = action.Heads[i];
         var visual = new DrawingVisual();
@@ -33,7 +34,7 @@ public sealed partial class Pet
         using (var dc = visual.RenderOpen())
         {
             dc.DrawImage(face, new Rect(0, 0, 96, 96));
-            dc.DrawImage(outfit == 0 ? skin!.Images[accessory!] : Sprite("wear" + outfit), new Rect(pos[0] + pos[2] / 2 - 40, pos[1] - 9, 80, 80));
+            dc.DrawImage(outfit == 0 ? style!.Images[accessory!] : Sprite("wear" + outfit), new Rect(pos[0] + pos[2] / 2 - 40, pos[1] - 9, 80, 80));
         }
         var result = new RenderTargetBitmap(96, 96, 96, 96, PixelFormats.Pbgra32);
         result.Render(visual); result.Freeze(); return result;

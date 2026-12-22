@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using MiliDesk.Core;
@@ -21,6 +21,13 @@ public sealed class ChatTests : IDisposable
     readonly Preferences prefs = new() { Online = true };
     static readonly ChatInput query = new("Hello", [], [], "米粒", 75);
     const string Good = """{"output":[{"type":"message","content":[{"type":"output_text","text":"你好"}]}],"usage":{"input_tokens":100,"output_tokens":10}}""";
+    [Fact] public async Task SeparateResidents(){
+        var now=DateTimeOffset.UtcNow;
+        await db.SaveMemories([new(Guid.NewGuid(),"喜好","橘子",false,now,now)],vault);
+        await db.SaveMemories([new(Guid.NewGuid(),"喜好","萝卜",false,now,now)],vault,"2");
+        Assert.Equal("橘子",db.Memories(vault,"1").Single().Text);
+        Assert.Equal("萝卜",db.Memories(vault,"2").Single().Text);
+    }
     public void Dispose() => db.Dispose();
     [Fact]
     public async Task T10_T11_ConsentAndRecall()

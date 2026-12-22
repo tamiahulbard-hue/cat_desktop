@@ -40,6 +40,7 @@ public sealed partial class Pet
             var player = new SoundPlayer(Path.Combine(Assets, "audio", name + ".wav"));
             player.Load(); sounds.Add(name, player);
         }
+        if(cat.Birthday==default)cat.Birthday=cat.Journal.Pages.Keys.DefaultIfEmpty(DateOnly.FromDateTime(DateTime.Today)).Min();
         RestoreSkin(); LoadTools();
     }
     void Save(string? action = null)
@@ -65,7 +66,7 @@ public sealed partial class Pet
                 foreach (var file in Directory.GetFiles(folder))
                 {
                     var name = Path.GetFileName(file);
-                    if (name.StartsWith("mili.db", StringComparison.Ordinal) || name is "secrets.bin" or "secrets.tmp" or "active.milipack" or "active.milipack.tmp") File.Delete(file);
+                    if (name.StartsWith("mili.db", StringComparison.Ordinal) || name.StartsWith("companion-") && (name.EndsWith(".milipack") ||name.EndsWith(".milipack.tmp")) || name is "secrets.bin" or "secrets.tmp" or "active.milipack" or "active.milipack.tmp") File.Delete(file);
                 }
             }
             catch { MessageBox.Show("部分文件无法删除，请检查本地数据目录。"); }
@@ -234,7 +235,7 @@ public sealed partial class Pet
             bool closing = false;
             panel.Closing += (_, e) =>
             {
-                if (closing || exiting || prefs.Still) return;
+                if (closing || exiting || switching || prefs.Still) return;
                 e.Cancel = true; closing = true;
                 var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(140));
                 fade.Completed += (_, _) => panel?.Close();

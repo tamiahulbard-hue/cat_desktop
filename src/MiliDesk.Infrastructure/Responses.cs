@@ -8,8 +8,10 @@ namespace MiliDesk.Infrastructure;
 
 public partial class Store : IMemoryStore
 {
-    public List<Memory> Memories(ISecretStore vault) => (Get<List<Memory>>("memories") ?? []).Select(m => m with { Text = vault.Open(m.Text) }).ToList();
-    public Task SaveMemories(IEnumerable<Memory> list, ISecretStore vault) => Write(("memories", "1", list.Select(m =>
+    public List<Memory> Memories(ISecretStore vault) => Memories(vault,"1");
+    public List<Memory> Memories(ISecretStore vault,string pet) => (Get<List<Memory>>("memories",pet) ?? []).Select(m => m with { Text = vault.Open(m.Text) }).ToList();
+    public Task SaveMemories(IEnumerable<Memory> list, ISecretStore vault) => SaveMemories(list,vault,"1");
+    public Task SaveMemories(IEnumerable<Memory> list,ISecretStore vault,string pet) => Write(("memories", pet, list.Select(m =>
         Memory.Allowed(m.Text) ? m with { Text = vault.Seal(m.Text) } : throw new ArgumentException("凭证不能作为记忆")).ToArray()));
 }
 public sealed class Responses(HttpClient client, ISecretStore vault, Store db, IClock clock) : IChatProvider
