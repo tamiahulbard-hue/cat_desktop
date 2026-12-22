@@ -54,6 +54,7 @@ public sealed partial class Pet
         var n = plan.Tick(now, Silent, Tomorrow);
         if (plan.Rounds > before)
         {
+            if (buddies.Count > 0) finishedTogether = clock.Seconds + 90;
             var finished = plan.History[^1].End?.ToLocalTime() ?? local;
             cat.Journal.Record("focus", finished, 25); cat.Habits.Learn(finished, true); cat.Home.Grow(cat.Journal.FocusMinutes); if (panel != null) RefreshLayout();
             cat.Bond = Math.Min(100, cat.Bond + 2); Save();

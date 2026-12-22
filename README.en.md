@@ -23,3 +23,7 @@ Enable desktop seasons in Settings. Pick a simulated scene or use the clock and 
 ### v2.3.0
 
 Adopt a second pet of the same kind under Pets → Family. IDs keep appearance, memories and progress separate. Relationships shows recent encounters for every pair.
+
+### v2.4.0
+
+Watch or rehearse thirty short plays in Room → Mini theatre. Save a six-second animated GIF composed from pixel art, without desktop captures or names.

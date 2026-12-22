@@ -18,7 +18,7 @@ public sealed partial class Pet
         if (desktop.Idle >= 600) away = true;
         if (away && desktop.Idle < 10 && !Silent && !focus && auto && !paused && !motion.Moving)
         {
-            away = false;
+            away = false; returned = clock.Seconds + 90;
             if (!j.Badges.ContainsKey("藏在窗边的叶子")) { j.Mark("藏在窗边的叶子", day); cat.Home.Fish++; touch = "gift"; Say(english ? "A leaf and a snack for you!" : "回来啦，给你留了一片叶子和一条小鱼干。"); Save(); }
             else touch = "sketch";
         }

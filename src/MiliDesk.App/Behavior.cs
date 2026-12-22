@@ -63,6 +63,7 @@ public sealed partial class Pet
             MessageBox.Show(string.Join(Environment.NewLine, trace));
         };
 #endif
+        if (show != null) items[english ? "Stop show" : "停止小剧场"] = Cut;
         if (prefs.Landscape.Enabled) items[english ? "Clear effects for 10 min" : "清场十分钟"] = PauseAir;
         items["退出"] = Exit;
         return items;
@@ -133,7 +134,7 @@ public sealed partial class Pet
         if (e.Reason == SessionSwitchReason.SessionUnlock) probe.Locked = false;
         Dispatcher.InvokeAsync(() => sampled = 0);
     }
-    void Display(object? sender, EventArgs e) => Dispatcher.InvokeAsync(() => { sampled = 0; ClearAir(); });
+    void Display(object? sender, EventArgs e) => Dispatcher.InvokeAsync(() => { sampled = 0; ClearAir(); Cut(); });
     void Power(object sender, PowerModeChangedEventArgs e) => Dispatcher.InvokeAsync(() => { accum = 0; last = 0; sampled = 0; });
     void Wake() { prefs.AwakeUntil = clock.UtcNow.AddMinutes(10); Save(); }
     void Stroke() { prefs.Activity.Interaction = clock.UtcNow; Wake(); touch = "pet"; cat.Stroke(clock.UtcNow); Save("pet"); }
@@ -158,6 +159,7 @@ public sealed partial class Pet
     }
     void UpdatePet(double elapsed)
     {
+        if (StageTick()) return;
         UpdateAir(); UpdateProp(elapsed); StepBuddies(elapsed);
         if (desktop.Full || desktop.Locked || hidden)
         {
@@ -227,7 +229,7 @@ public sealed partial class Pet
     }
     void Finish()
     {
-        ClearAir(); ClearBuddies(); RemoveProp(); toy?.Close(); CloseData();
+        Cut(); ClearAir(); ClearBuddies(); RemoveProp(); toy?.Close(); CloseData();
         SystemEvents.SessionSwitch -= Session;
         SystemEvents.DisplaySettingsChanged -= Display;
         SystemEvents.PowerModeChanged -= Power;

@@ -81,7 +81,7 @@ public sealed partial class Pet
         Label(home, "每天相伴 +1，完成一轮专注 +2。拥有的物品可免费换回。");
         var more = Row(home); Btn(more, "成长 · 日记与成就", ShowJournal); Btn(more, "创意工坊", Workshop, true);
         var tools = Row(home);
-        Btn(tools, english ? "Room design" : "布置房间", Design, true); Btn(tools, english ? "Album" : "纪念相册", Album);
+        Btn(tools, english ? "Room design" : "布置房间", Design, true); Btn(tools, english ? "Mini theatre" : "小剧场", TheatreAlbum); Btn(tools, english ? "Album" : "纪念相册", Album);
         shop = Add(home, new StackPanel()); RenderShop(); UpdateHome();
     }
     void RenderShop()

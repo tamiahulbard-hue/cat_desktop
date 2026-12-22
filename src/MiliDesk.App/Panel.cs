@@ -105,7 +105,7 @@ public sealed partial class Pet
         prefs.Activity.Interaction = clock.UtcNow;
         Settle();
         if (!cat.Feed()) { Say("已经吃饱啦"); return; }
-        prefs.AwakeUntil = clock.UtcNow.AddMinutes(10); touch = "eat"; cat.Journal.Record("eat", clock.UtcNow.ToLocalTime());
+        prefs.AwakeUntil = clock.UtcNow.AddMinutes(10); justFed = clock.Seconds + 60; touch = "eat"; cat.Journal.Record("eat", clock.UtcNow.ToLocalTime());
         cat.Bond = Math.Min(100, cat.Bond + 2); Save("eat"); Say("好香呀，给你留一口。");
     }
     void Say(string text, bool force = false)
@@ -279,6 +279,8 @@ public sealed partial class Pet
         Check(settings, "静音", prefs.Mute, v => { prefs.Mute = v; Save(); });
         Check(settings, "安静模式", prefs.Quiet, v => { prefs.Quiet = v; Save(); });
         Check(settings, "减少动态，停止自主走动", prefs.Still, v => { auto = !(prefs.Still = v); Save(); });
+        Check(settings, english ? "Automatic mini theatre" : "偶遇小剧场", prefs.Theatre.Enabled, v => { prefs.Theatre.Enabled = v; Cut(); Save(); });
+        Check(settings, english ? "Dream scenes during sleep" : "睡眠时允许梦境小剧场", prefs.Theatre.Dreams, v => { prefs.Theatre.Dreams = v; Cut(); Save(); });
         AirSettings();
         Check(settings, "全屏时自动隐藏", prefs.HideFullscreen, v => { prefs.HideFullscreen = v; sampled = 0; Save(); });
         Check(settings, "攀爬窗口", climb, v => { climb = prefs.Climb = v; Save(); });

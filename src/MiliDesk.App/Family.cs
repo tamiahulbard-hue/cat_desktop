@@ -48,7 +48,7 @@ public sealed partial class Pet
         }
         finally { switching = false; }
     }
-    void ClearBuddies() { EndMeet(); foreach (var b in buddies) b.Window.Close(); buddies.Clear(); }
+    void ClearBuddies() { Cut(); EndMeet(); foreach (var b in buddies) b.Window.Close(); buddies.Clear(); }
     void RebuildBuddies()
     {
         ClearBuddies();

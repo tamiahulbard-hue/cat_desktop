@@ -10,7 +10,7 @@ $out = Join-Path $stage $name
 Invoke-DotNetChecked publish .\src\MiliDesk.App\MiliDesk.App.csproj -c Release -r win-x64 --self-contained true --no-restore '--property:PublishTrimmed=false' '--property:DebugType=None' '--property:DebugSymbols=false' -o $out
 Copy-Item -LiteralPath 'LICENSE','THIRD_PARTY_NOTICES.md','README.md','PRIVACY.md' -Destination $out
 Copy-Item -LiteralPath 'licenses' -Destination $out -Recurse
-$required = @('MiliDesk.exe','MiliDesk.dll','coreclr.dll','PresentationFramework.dll','e_sqlite3.dll','Microsoft.Data.Sqlite.dll','LICENSE','THIRD_PARTY_NOTICES.md','licenses\Apache-2.0.txt','licenses\WPF.txt','assets\LICENSE.md','assets\mili.ico','assets\cats\mili\actions.json','assets\audio\pet.wav','assets\audio\bell.wav','assets\audio\eat.wav','assets\audio\land.wav')
+$required = @('MiliDesk.exe','MiliDesk.dll','coreclr.dll','PresentationFramework.dll','e_sqlite3.dll','Microsoft.Data.Sqlite.dll','LICENSE','THIRD_PARTY_NOTICES.md','licenses\Apache-2.0.txt','licenses\WPF.txt','assets\LICENSE.md','assets\mili.ico','assets\stories.json','assets\cats\mili\actions.json','assets\audio\pet.wav','assets\audio\bell.wav','assets\audio\eat.wav','assets\audio\land.wav')
 $required+=@('assets\studio\cake.png','assets\workshop\snowdrop.milipack','assets\studio\day.png','assets\studio\night.png','assets\studio\rain.png')
 foreach($id in 0..2){$required+="assets\studio\bed$id.png"}
 foreach($id in 1..8){$required+="assets\studio\wear$id.png"}

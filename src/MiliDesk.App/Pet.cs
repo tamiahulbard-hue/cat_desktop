@@ -72,6 +72,15 @@ public sealed partial class Pet : Window
             end.Tick += (_, _) =>
             {
                 end.Stop();
+                // Avoid clicking through a different topmost window during the smoke test.
+                var work = pet.desktop.Nearest(pet.motion.X, pet.motion.Y).Work;
+                foreach (var fraction in new[] { .32, .5, .68, .8 })
+                {
+                    pet.motion = new(work.L + work.Width * fraction, work.B);
+                    pet.Draw();
+                    var pt = new Native.Point { X = pet.left + 24 * pet.scale, Y = pet.top + 28 * pet.scale };
+                    if (Native.WindowFromPoint(pt) == pet.hwnd) break;
+                }
                 var h = pet.pose.Heads[pet.frame];
                 int hx = h[0] + h[2] / 2;
                 var center = new Native.Point { X = pet.left + (pet.mirrored ? 95 - hx : hx) * pet.scale / 2, Y = pet.top + (h[1] + h[3] / 2) * pet.scale / 2 };
@@ -84,8 +93,11 @@ public sealed partial class Pet : Window
                 bool inactive = Native.GetForegroundWindow() != pet.hwnd;
                 pet.SetPass(true);
                 bool pass = Native.WindowFromPoint(center) != pet.hwnd;
+                var spot = pet.motion;
                 pet.Recall();
-                bool recovered = Native.WindowFromPoint(center) == pet.hwnd;
+                bool recalledToWork = pet.IsVisible && !pet.pass && work.Distance(pet.motion.X, pet.motion.Y) == 0;
+                pet.motion = spot; pet.Draw();
+                bool recovered = recalledToWork && Native.WindowFromPoint(center) == pet.hwnd;
                 File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"),
                     $"aligned={aligned} occluded={layer != 0 && !opaque} initiallyFull={initiallyFull} hiddenOnFull={hiddenOnFull} full={pet.desktop.Full} visible={pet.IsVisible} second={recalled} body={opaque} corner={clear} sameFocus={focus} inactive={inactive} pass={pass} recovered={recovered}");
                 var menu = pet.tray.ContextMenuStrip!;
@@ -132,6 +144,13 @@ public sealed partial class Pet : Window
                 var fxOk = pet.air?.IsVisible == true;
                 pet.prefs.Landscape.Enabled = false; pet.UpdateAir();
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" effects={fxOk && pet.air == null}");
+                var sceneFrames = pet.Compose(pet.scripts[0], pet.skin, pet.buddies.First().Look, 42);
+                var path = Path.Combine(AppContext.BaseDirectory, "scene.gif"); WriteGif(path, sceneFrames);
+                using (var stream = File.OpenRead(path))
+                {
+                    var decoder = new GifBitmapDecoder(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+                    File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" gif={decoder.Frames.Count == 30}");
+                }
                 pet.switching = true; pet.panel?.Close(); pet.switching = false;
                 pet.Welcome(); pet.Welcome(true);
                 File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $" adoption={!pet.prefs.First && pet.prefs.Family.Active == 0}");

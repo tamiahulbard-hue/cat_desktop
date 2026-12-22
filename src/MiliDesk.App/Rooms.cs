@@ -89,6 +89,7 @@ public sealed partial class Pet
     {
         var p = new StackPanel { Margin = new(16) };
         var w = Sheet(english ? "Album" : "纪念相册", p); w.Owner = panel;
+        Btn(p, english ? "Mini theatre · GIF" : "像素小剧场 · GIF 合影", TheatreAlbum, true);
         Label(p, english ? "Days together · 7 / 30 / 100" : "相伴 7、30、100 天解锁纪念卡", true);
         if (cat.Home.Cake is DateOnly anniversary)
         {
