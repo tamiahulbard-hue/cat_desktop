@@ -56,6 +56,13 @@ public sealed partial class Pet
         var topic = a.Choose(now, prefs.Talk && !Silent && !focus && desktop.Idle < 90 && panel == null && now - launched >= TimeSpan.FromMinutes(45));
         if (topic == null) return;
         Save();
+        var due=Memory.Due(memories,DateOnly.FromDateTime(now.DateTime),prefs.MemoryOn);
+        if(due!=null){
+            memories[memories.IndexOf(due)]=due with {Notified=true};
+            _=db.SaveMemories(memories,vault,prefs.Family.Key);
+            Greet(english?"A little check-in is waiting in Chat.":"还记得我们的小约定吗？聊天页里等你。");
+            return;
+        }
         if (prefs.Online && prefs.CloudTalk) _ = Send(topic, true);
         else Greet(topic);
     }
@@ -75,7 +82,8 @@ public sealed partial class Pet
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
         sending = cancel;
         if (!proactive) { prefs.Activity.Interaction = clock.UtcNow; note.Text = "正在等回复…"; }
-        var result = await service.ReplyAsync(new(text, test ? [] : recent.ToArray(), test ? [] : memories.ToArray(), prefs.Name, (int)cat.Mood), prefs, cancel.Token);
+        var result = await service.ReplyAsync(new(text, test ? [] : recent.ToArray(), test ? [] : memories.ToArray(), prefs.Name, (int)cat.Mood,
+            !test && cat.ShareStats && prefs.MemoryOn?cat.Highlights(DateOnly.FromDateTime(DateTime.Today)):null), prefs, cancel.Token);
         sending = null;
         if (version != generation || exiting) return;
         if (result.Ok && result.Emotion != null && !test && !Silent && !focus) touch = result.Emotion;
@@ -121,6 +129,12 @@ public sealed partial class Pet
             $"今日 {u.Count}/{prefs.Daily} 次   本月约 {u.Total:F6} 美元\n其中 {u.Estimated} 次保留预估";
         transcript.Children.Clear();
         Label(transcript, greeting);
+        var day=DateOnly.FromDateTime(DateTime.Today);
+        Label(transcript,cat.Highlights(day).Describe(english));
+        if(prefs.MemoryOn)foreach(var m in memories.Where(x=>x.CheckOn<=day)){
+            Label(transcript,english?$"How did it go?  {m.Text}":$"你之前提到「{m.Text}」，进展怎么样了？",true);
+            Btn(transcript,english?"Dismiss":"结束回访",()=>{memories[memories.IndexOf(m)]=m with{CheckOn=null,Notified=false};PersistMemories();});
+        }
         foreach (var turn in recent)
         {
             Label(transcript, "我   " + turn.User, true); Label(transcript, prefs.Name + "   " + turn.Reply);
@@ -130,6 +144,7 @@ public sealed partial class Pet
         foreach (var m in memories)
         {
             Label(memoryList, m.Kind + "  ·  " + m.Text);
+            if(m.CheckOn is {} check)Label(memoryList,(english?"Check in ":"回访 ")+check.ToString("yyyy-MM-dd"));
             var r = Row(memoryList);
             Check(r, "允许云端", m.Cloud, v => { memories[memories.IndexOf(m)] = m with { Cloud = v, Modified = clock.UtcNow }; PersistMemories(); });
             Btn(r, "改写", () => EditMemory(m, m.Text)); Btn(r, "删除", () => { memories.Remove(m); PersistMemories(); });
@@ -143,15 +158,18 @@ public sealed partial class Pet
     {
         if (unreadable) return;
         var body = new StackPanel { Margin = new(16) };
-        var dialog = new Window { Title = "确认长期记忆", Width = 320, Height = 280, Owner = panel, WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = body, Background = Paper };
+        var dialog = new Window { Title = "确认长期记忆", Width = 360, Height = 392, Owner = panel, WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = body, Background = Paper };
         var kind = Add(body, new ComboBox { ItemsSource = new[] { "称呼", "喜好", "学习目标", "作息" }, SelectedItem = old?.Kind ?? "喜好" });
         var field = Field(body, text); field.TextWrapping = TextWrapping.Wrap; field.MaxHeight = 84;
         var cloud = Check(body, "允许用于云端对话", old?.Cloud ?? false, _ => { });
+        Label(body,english?"Local check-in · clear date to cancel":"本地回访日期 · 留空取消，不自动发送事件");
+        var date=Add(body,new DatePicker{SelectedDate=old?.CheckOn?.ToDateTime(TimeOnly.MinValue)});
+        Btn(body,english?"Remove date":"取消回访",()=>date.SelectedDate=null);
         var error = Label(body, "仅限非敏感偏好，最多 120 字。");
         Btn(body, "确认记住", () =>
         {
             if (!Memory.Allowed(field.Text)) { error.Text = "内容为空、太长或可能含有凭证"; return; }
-            var m = new Memory(old?.Id ?? Guid.NewGuid(), (string)kind.SelectedItem, field.Text.Trim(), cloud.IsChecked == true, old?.Created ?? clock.UtcNow, clock.UtcNow);
+            var m = new Memory(old?.Id ?? Guid.NewGuid(), (string)kind.SelectedItem, field.Text.Trim(), cloud.IsChecked == true, old?.Created ?? clock.UtcNow, clock.UtcNow,date.SelectedDate is {} at?DateOnly.FromDateTime(at):null);
             if (old == null) memories.Add(m); else memories[memories.IndexOf(old)] = m;
             PersistMemories(); dialog.Close();
         }, true);
@@ -169,6 +187,7 @@ public sealed partial class Pet
         var destination = Field(settings, Models.Route(prefs.Provider, prefs.Endpoint) ?? "", "完整的 HTTPS chat/completions 地址");
         destination.IsReadOnly = prefs.Provider != "兼容接口";
         Label(settings, "Ollama 仅访问本机 11434 端口，无需密钥。请自行确保本机模型不转发云端。兼容接口填写可信 HTTPS 完整地址。切换服务需重新输入对应密钥，替换旧密钥。");
+        Check(settings,english?"Share this pet's days, focus minutes and furniture count":"发送本宠相伴天数、累计与昨日专注分钟、家具数量",cat.ShareStats,v=>{cat.ShareStats=v; Forget();Save();});
         Check(settings, "使用确认过的记忆", prefs.MemoryOn, v => { prefs.MemoryOn = v; Forget(); Save(); });
         Check(settings, "允许主动搭话", prefs.Talk, v => { prefs.Talk = v; CancelChat(); Save(); });
         Check(settings, "主动搭话也允许联网（收费）", prefs.CloudTalk, v => { prefs.CloudTalk = v; CancelChat(); Save(); });

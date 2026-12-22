@@ -39,7 +39,7 @@ public static class Models
     }
     public static Answer Parse(string text)
     {
-        var m = Regex.Match(text, @"^\[(wave|dance|proud|sad|curious|nuzzle|gift|yawn)\]\s*(.+)$", RegexOptions.Singleline);
+        var m = Regex.Match(text, @"^\[(wave|dance|proud|sad|curious|nuzzle|gift|yawn|shy|tear|ponder|comfort|doze)\]\s*(.+)$", RegexOptions.Singleline);
         return m.Success ? new(true, m.Groups[2].Value, m.Groups[1].Value) : new(true, text);
     }
 }

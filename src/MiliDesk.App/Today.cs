@@ -62,7 +62,8 @@ public sealed partial class Pet
         if (n != null)
         {
             if (n.Rank == 1) { Play("bell"); touch = "stretch"; }
-            Say(n.Rank == 5 ? greeting : n.Text);
+            if(n.Rank!=5)Say(n.Text);
+            else if(!focus && prefs.Talk && prefs.Activity.Skip!=DateOnly.FromDateTime(local.DateTime))Say(english?"Your companion left a note in Chat.":"伙伴在聊天页留了一条问候。");
         }
         if (active && plan.Current!.Finished || n != null || due || waiting != plan.Queue.Pending.Count) Changed();
         if (panel != null) UpdateClock();

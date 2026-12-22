@@ -28,6 +28,28 @@ public sealed class ChatTests : IDisposable
         Assert.Equal("橘子",db.Memories(vault,"1").Single().Text);
         Assert.Equal("萝卜",db.Memories(vault,"2").Single().Text);
     }
+    [Fact]public async Task CheckIn(){
+        var now=time.UtcNow;var day=DateOnly.FromDateTime(now.DateTime);
+        var m=new Memory(Guid.NewGuid(),"喜好","local",false,now,now,day);
+        Assert.Null(Memory.Due([m],day.AddDays(-1),true));Assert.Null(Memory.Due([m],day,false));
+        Assert.Equal(m,Memory.Due([m],day,true));
+        await db.SaveMemories([m with{Notified=true}],vault);
+        Assert.Null(Memory.Due(db.Memories(vault),day,true));
+        await db.SaveMemories([],vault);Assert.Null(Memory.Due(db.Memories(vault),day,true));
+    }
+    [Fact] public async Task SharedFacts(){
+        var bodies=new List<string>();
+        using var client=new HttpClient(new Handler(async (r,t)=>{bodies.Add(await r.Content!.ReadAsStringAsync(t));return await Handler.Ok(Good);}));
+        var api=new Responses(client,vault,db,time);
+        var c=new Care();var stats=c.Highlights(new(2026,1,2));
+        Assert.Null(stats.Yesterday);
+        var q=query with{Highlights=stats with{Focus=15267}};
+        prefs.MemoryOn=false;Assert.True((await api.ReplyAsync(q,prefs,default)).Ok);
+        Assert.DoesNotContain("15267",bodies[0]);
+        prefs.MemoryOn=true;Assert.True((await api.ReplyAsync(q,prefs,default)).Ok);Assert.Contains("15267",bodies[1]);
+        Assert.Equal("comfort",Models.Parse("[comfort]hi").Emotion);
+        Assert.Null(Models.Parse("[execute]hi").Emotion);
+    }
     public void Dispose() => db.Dispose();
     [Fact]
     public async Task T10_T11_ConsentAndRecall()
