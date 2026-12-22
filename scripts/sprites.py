@@ -18,6 +18,8 @@ ink,shadow,fur,honey,lite,white,cream,rose,blush,dark,shine,leaf,jade,red,gold,s
 def render(a,i,n,expression=None):
     im=Image.new('RGBA',(96,96)); d=ImageDraw.Draw(im)
     ph=math.tau*i/n
+    t=i/(n-1)
+    arc=math.sin(t*math.pi)
     s,c=math.sin(ph),math.cos(ph)
     wave=round(s*4); up=round(4*(1-c))
     def ellipse(x,y,w,h,col,edge=ink,t=2):
@@ -34,7 +36,10 @@ def render(a,i,n,expression=None):
     sleep=a in ('sleep','dream','nap')
     joy=a in ('pet','dance','belly','nuzzle','proud','knead','rub','wash','lick')
     x,y=54,42+round(c*1.5)
-    if a=='walk': y=42-round(abs(s)*3)
+    if a=='idle':
+        y=42+round(1.7*math.cos(ph-.5))
+        x=54+round(1.4*math.sin(ph-.7))
+    if a=='walk': y=43-round(3.5*abs(c));x=55+round(1.5*s)
     if a in ('lift','fall','jump','startle'): y=34+wave//2
     if a in ('climb','vault'): x,y=58,35+wave
     if a=='look': x=54+[0,-3,3,0,0][i];y=42+[0,0,0,-4,4][i]
@@ -42,6 +47,16 @@ def render(a,i,n,expression=None):
     if a in ('stretch','eat','sniff','land','stumble'): y+=round(up*{'eat':1.75,'land':1.35,'stretch':2,'stumble':2,'sniff':1}[a]);x+=up//2
     if a in ('pet','nuzzle','tailtap','turn','pout','wave','dance','scratch'): x+=wave if joy else -up*2;y+=wave//2
     if a in ('ball','pounce','chase','butterfly'):x=43+wave;y=43+round(6*math.cos(2*ph))
+    if a=='jump':
+        x,y=53+round(6*arc),39-round(5*arc)
+    if a=='turn':
+        x=48+round(6*math.cos(t*math.pi)); y=43+round(3*arc)
+    if a=='pet':
+        x=53+round(5*s);y=43+round(6*arc)+round(2*math.sin(2*ph))
+    if a=='eat':
+        x=56+round(3*arc);y=44+round(14*min(1,t*6,(1-t)*6))+round(2*math.sin(3*ph))
+    if a=='land':
+        y=43+round(12*math.sin(min(1,t*1.35)*math.pi));x=55+round(3*arc)
     if a=='peek':x=58+wave;y=54+round(c*8)
     if a=='hide':x=49-wave;y=47+up*2
     if a in ('roll','belly'):x=58+wave;y=59+wave
@@ -65,6 +80,10 @@ def render(a,i,n,expression=None):
     # Cubic tail centreline with painted stripes following the tip.
     ty=64 if sleep or a in ('sad','belly','roll','pout') else 24 if joy else 40
     tip=(16+round(6*c),ty+wave)
+    if a in ('idle','sleep','walk','listen'):
+        # A delayed wave travels from the base of the tail to the tip.
+        tip=(16+round(7*math.cos(ph-.8)),ty+round(5*math.sin(ph-.95)+2*math.sin(2*ph)))
+    if a=='jump':tip=(13+round(6*arc),35+round(15*math.cos(math.pi*t)))
     if a=='fall':ty=24;tip=(14+wave,19+wave)
     if a=='wiggle':tip=(16+wave*2,23+wave)
     if a in ('hunt','tailspin'):tip=(23+wave*3,44+round(c*8))
@@ -80,6 +99,9 @@ def render(a,i,n,expression=None):
     back=54 if sleep else 38+round(c) if a=='stretch' else min(54,y+4)
     if a in ('wiggle','bow','crouch'):back=42-wave
     bottom=76 if a in ('lift','fall','climb') else 86
+    if a=='idle':back=43+round(2*c)
+    if sleep:back=52+round(2*math.cos(ph-.4))
+    if a=='jump':bottom-=round(10*arc)
     if a=='leap':bottom-=up*2
     ellipse(43,(back+bottom)//2,28,(bottom-back)//2,fur)
     ellipse(43,(back+bottom)//2-2,25,(bottom-back)//2-3,honey,None)
@@ -94,9 +116,20 @@ def render(a,i,n,expression=None):
     for k in range(4):
         z=1 if k in (0,3) else -1
         u,v=[26,39,51,63][k],82
-        if a in ('walk','chase','dance','stumble'):u+=wave*z;v-=max(0,round(c*z*6))
-        if a=='climb':u,v=47+k*10,(75 if k<2 else 56)+wave*z*2
+        if a in ('chase','dance','stumble'):u+=wave*z;v-=max(0,round(c*z*6))
+        if a=='walk':
+            # Heel stays on the ledge while the shoulder advances.
+            phase=(i/n+(0,.5,.65,.15)[k])%1
+            if phase<.5:u+=round(9-36*phase)
+            else:
+                u-=round(9*math.cos(math.tau*(phase-.5)))
+                v-=round(8*math.sin(math.tau*(phase-.5)))
+        if a=='land':u+=round(5*arc)*(-1 if k<2 else 1)
+        if a=='climb':u,v=47+k*10,(75 if k<2 else 56)+round(8*math.sin(ph+k*math.pi/2))
         if a in ('lift','jump','vault'):u+=wave*z+(k-2)*3;v-=round(4+z*4*c)
+        if a=='jump':
+            u=(23,36,56,70)[k]+round((1 if k<2 else -1)*arc*8)
+            v=81-round(arc*(17 if k in (1,2) else 12))
         if a=='fall':
             u=(17,34,59,75)[k]+wave*z//2
             v=(68,78,80,66)[k]+round(z*3*c)
@@ -120,6 +153,9 @@ def render(a,i,n,expression=None):
     def pt(*ps):return [(x+u,y+v) for u,v in ps]
     for z in (-1,1):
         h=-27+int(3*math.sin(ph+z))+(8 if sleep or a in ('pout','sad') else 0)
+        if a in ('idle','listen','pet','sleep'):
+            beat=math.sin(ph+z*.75)
+            h+=round((7 if a=='listen' else 4)*max(0,beat)**6)
         poly(pt((z*26,-2),(z*24,h+3),(z*21,h),(z*17,h+1),(z*5,-14)),honey if z<0 else white)
         d.polygon(pt((z*22,-5),(z*21,h+6),(z*11,-12)),rose)
         line(pt((z*21,h+5),(z*19,h+6)),blush)
@@ -133,6 +169,7 @@ def render(a,i,n,expression=None):
         ellipse(x+z*19,y+8,5,2,blush,None)
         for k in (0,3):box(x+z*19+k-2,y+7,1,2,rose)
         closed=sleep or joy or a=='blink' and i in (1,2) or a=='eat' and up>4 or a in ('groom','yawn') and up>2
+        if a=='idle' and i==n-4:closed=True
         if expression is not None:
             eye=expression%10
             if eye==0:line([(u-5,v+2),(u,v-3),(u+5,v+2)],ink,3)
@@ -162,6 +199,8 @@ def render(a,i,n,expression=None):
             if a=='fall':v+=2
             if a=='look':u+=[0,-3,3,0,0][i];v+=[0,0,0,-3,3][i]
             height=3 if a=='pout' else 7 if a in ('startle','curious','butterfly') else 6
+            if a=='idle' and i in (n-5,n-3):height=3
+            if a=='turn':u+=round(3*math.cos(t*math.pi))
             ellipse(u,v,5,height,dark,None)
             box(u-2,v+height-3,5,2,shadow)
             box(u-3,v-height+2,3,3,shine);box(u+2,v+1,2,2,shine)
@@ -188,7 +227,7 @@ def render(a,i,n,expression=None):
         box(53,72,3,14,gold);star(67,77);foot(28,76);foot(80,76)
     if a=='eat':
         ellipse(61,77,20,6,shadow)
-        for j in range(7):ellipse(45+5*j,76-j%2,3,3,gold)
+        for j in range(7-int(t*6)):ellipse(45+5*j,76-j%2,3,3,gold)
         poly([(39,78),(83,78),(78,87),(44,87)],leaf)
     if a in ('ball','chase'):
         u=78+wave
@@ -276,15 +315,19 @@ def render(a,i,n,expression=None):
 
 def build():
     data=[];sheet=Image.new('RGB',(96*8,96*len(names)),'#FAE8CC')
+    timings={'idle':(20,135),'walk':(16,68),'chase':(12,48),'pet':(16,60),'eat':(18,53),'climb':(16,64),
+             'turn':(9,37),'jump':(14,39),'land':(9,40),'lift':(12,86),'fall':(12,44),'sleep':(16,215),
+             'listen':(12,80),'vault':(11,50),'stretch':(12,80),'yawn':(12,80)}
     for row,a in enumerate(names):
-        n=5 if a=='look' else 8
+        n=timings.get(a,(5 if a=='look' else 8,0))[0]
         frames=[];heads=[];paws=[]
         for i in range(n):
             im,head,feet=render(a,i,n)
             file=f'{a}_{i}.png';im.save(out/file);frames.append(file);heads.append(head);paws.append(feet)
-            sheet.paste(im,(96*i,96*row),im)
+            if i*8//n!=(i-1)*8//n:sheet.paste(im,(96*(i*8//n),96*row),im)
             if i==0 and a=='idle':im.save(root/'assets/mili.ico',sizes=[(16,16),(32,32),(48,48),(64,64)])
         ms=dict(idle=270,blink=55,land=45,turn=50,vault=70,sleep=490,read=255,walk=110,climb=130).get(a,120)
+        if a in timings:ms=timings[a][1]
         data.append(dict(id=a,frames=frames,heads=heads,paws=paws,durationMs=[ms]*n,feet=[48,88],loop=a in ('idle','walk','sleep','climb','fall','lift','read','look'),next='idle'))
     (out/'actions.json').write_text(json.dumps(data,indent=1))
     sheet.save(root/'docs/poses.png')

@@ -46,15 +46,18 @@ internal sealed class Actor : Form
         int k = PetEngine.Pixels(desk.Nearest(State.X, State.Y), owner.Data.Size);
         var pos = new Point((int)Math.Round(State.X) - 24 * k, (int)Math.Round(State.Y) - 44 * k);
         clip = book.Clips.GetValueOrDefault(State.Pose) ?? book.Clips["idle"];
-        frame = clip.Id == "look" ? Math.Min(State.Gaze, clip.Frames.Length - 1) : clip.Frame(State.Pose == "walk" ? State.Stride * 22 : State.Age * 1000);
+        double ms = State.Age * 1000;
+        if (clip.Id == "walk") ms = clip.DurationMs.Sum() * State.Stride * desk.Nearest(State.X, State.Y).Dpi / (18 * k);
+        frame = clip.Id == "look" ? Math.Min(State.Gaze, clip.Frames.Length - 1) : clip.Frame(ms);
+        bool face = clip.Id == "turn" ? !State.Left : State.Left;
         var name = clip.Frames[frame];
         int angle = drag ? (int)Math.Round(gesture.Swing) : 0;
-        if (lastAngle != angle || image != name || flipped != State.Left || side != 48 * k)
+        if (lastAngle != angle || image != name || flipped != face || side != 48 * k)
         {
             using var stream = book.Read(name);
             using var bmp = new Bitmap(stream);
-            surface.Draw(Handle, pos, 48 * k, bmp, State.Left, angle, (float)(gx * k), (float)(gy * k)); lastAngle = angle;
-            image = name; flipped = State.Left; side = k * 48;
+            surface.Draw(Handle, pos, 48 * k, bmp, face, angle, (float)(gx * k), (float)(gy * k)); lastAngle = angle;
+            image = name; flipped = face; side = k * 48;
         }
         else if (pos != at) Native.Position(Handle, pos.X, pos.Y, side, side);
         at = pos;
