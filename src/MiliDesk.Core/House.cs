@@ -4,7 +4,7 @@ public sealed partial class Care
 {
     public House Home { get; set; } = new();
 }
-public class House
+public partial class House
 {
     public int Fish { get; set; } = 5;
     public int Costume { get; set; }

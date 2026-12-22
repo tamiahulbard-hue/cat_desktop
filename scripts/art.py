@@ -1,10 +1,10 @@
 from sprites import build,root
 import math, wave, struct
 build()
-import studio
-studio.build()
 import toys
 toys.build()
+import studio
+studio.build()
 import workshop
 workshop.build()
 import family

@@ -10,6 +10,16 @@ public sealed partial class Pet
         var j = cat.Journal;
         bool first = !j.Pages.ContainsKey(day);
         j.Visit(day);
+        cat.Home.Remember(j.Pages.Count);
+        if(cat.Home.Celebrate(cat.Birthday,day)){
+            j.Mark("生日蛋糕",day);if(!Silent&&!focus)touch="gift"; Save();
+        }
+        if(desktop.Idle>=600)away=true;
+        if(away && desktop.Idle<10 && !Silent && !focus && auto && !paused && !motion.Moving){
+            away=false;
+            if(!j.Badges.ContainsKey("藏在窗边的叶子")){j.Mark("藏在窗边的叶子",day);cat.Home.Fish++;touch="gift";Say(english?"A leaf and a snack for you!":"回来啦，给你留了一片叶子和一条小鱼干。");Save();}
+            else touch="sketch";
+        }
         var earned = cat.Home.Reward(day, plan.Rounds);
         if (cat.Home.Fish >= 30) j.Mark("小鱼干收藏家", day);
         if (!Silent && !focus && touch == null && !motion.Moving && cat.CheckGift(day) is string msg)

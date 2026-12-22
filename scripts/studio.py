@@ -62,6 +62,75 @@ def build():
         for x,col in ((17,'#8AD5EC'),(38,oak)):
             rect(x-9,94,18,7,red);oval(x,94,9,3,col);rect(x-5,93,6,1,light,None)
         save(t)
+        bedroom=im.copy()
+        for j in range(1,6):
+            im=bedroom.copy();d=ImageDraw.Draw(im)
+            if j==1:
+                rect(7,40,53,38,deep);rect(11,44,45,22,mint);rect(9,62,49,13,light)
+                for x in (6,52):rect(x,53,10,25,pink)
+                rect(23,51,12,12,gold);oval(96,94,37,13,pink)
+            if j in (2,5):
+                rect(5,7,45,70,oak)
+                for y in (11,32,53):
+                    rect(8,y,39,18,ink)
+                    for l in range(7):
+                        h=12+(l*y%6)
+                        rect(9+l*5,y+18-h,5,h,(red,gold,mint,light)[l%4])
+                rect(56,57,78,6,birch)
+                for x in (62,123):rect(x,63,5,23,oak)
+            if j in (3,4,5):
+                rect(1,1,190,66,sky,None)
+                oval(142,19,10,10,light if t!='day' else gold,None)
+                for x in range(0,192,12):
+                    oval(x,63,16,10+x%11,deep,None)
+                    oval(x+4,65,11,6+x%7,mint,None)
+                    if j==5:
+                        rect(x,38,4,28,oak)
+                        poly([(x-14,52),(x+1,11+x%21),(x+17,52)],deep)
+                    if t=='rain':d.line((x,4+x%21,x-5,19+x%21),light)
+                if j==3:
+                    for x in range(5,190,10):rect(x,50,4,25,birch)
+                    rect(0,47,192,5,oak)
+                if j==4:
+                    rect(1,67,190,48,mint,None)
+                    for x in range(4,184,10):
+                        oval(x,72+x%37,3,2,pink);oval(x,72+x%37,1,1,gold,None)
+                    oval(100,92,39,14,deep);oval(100,90,37,12,sky)
+                if j==5:
+                    for x in (2,180):rect(x,0,10,76,oak)
+                    rect(0,0,192,9,birch)
+                plant(46,85);plant(163,90)
+            save(f'room{j}{t}')
+    for j in range(11):
+        sheet(40,40)
+        if j==0:oval(20,29,18,9,red);oval(20,27,16,6,light);oval(20,25,12,4,pink)
+        if j==1:
+            rect(17,7,6,30,birch)
+            for x,y in [(10,6),(2,22),(8,34)]:rect(x,y,23,5,oak)
+            rect(25,9,1,8,ink);oval(26,18,3,3,red)
+        if j==2:
+            rect(2,12,36,25,'#91DBEA');rect(2,9,36,4,deep);rect(2,34,36,4,oak)
+            for x,y in [(11,19),(24,28)]:
+                poly([(x,y),(x-5,y-3),(x-5,y+3)],red);oval(x,y,5,3,gold);rect(x+2,y,1,1,ink)
+        if j==3:im.alpha_composite(Image.open(out/'toy1.png'),(4,9))
+        if j==4:
+            rect(4,25,32,12,oak);oval(20,25,15,4,ink);oval(20,24,5,2,red)
+            d.line([(8,25),(8,15),(17,13)],ink,4);poly([(11,15),(30,5),(33,20)],gold);oval(31,12,4,8,oak)
+        if j in (5,8):
+            rect(18,14,4,21,oak);rect(10,34,20,4,deep)
+            poly([(11,9),(27,9),(33,23),(5,23)],gold if j==8 else mint)
+            if j==8:oval(20,23,4,3,light)
+        if j==6:
+            rect(3,6,34,31,oak)
+            for row in (8,22):
+                for l in range(6):rect(5+l*5,row,5,12,(gold,light,mint,red)[l%4])
+        if j in (7,9,10):
+            rect(18,18,4,13,deep)
+            for x in (13,25):oval(x,23,6,4,mint)
+            if j>=9:oval(20,16,7,8,deep)
+            if j==10:oval(20,11,7,7,pink);oval(20,11,3,3,gold)
+            poly([(9,27),(31,27),(27,38),(13,38)],red)
+        save(f'item{j}')
     for n,color in enumerate((red,deep,'#9376B5')):
         sheet()
         oval(96,99,54,13,color);oval(96,98,49,11,color,light)
