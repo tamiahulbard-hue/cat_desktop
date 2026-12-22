@@ -165,7 +165,7 @@ public sealed partial class Pet : Window
         if (panel != null && roomCat != null) roomCat.Source = picture.Source;
         picture.RenderTransform = new ScaleTransform(mirror ? -1 : 1, 1);
     }
-    void SetPass(bool value) { pass = value; Native.Pass(hwnd, value); }
+    void SetPass(bool value) { pass = value; Native.Pass(hwnd, value);if(propWindow is {IsLoaded:true})Native.Pass(new WindowInteropHelper(propWindow).Handle,value); }
     void Toggle() { hidden = !hidden; if (hidden) Hide(); else Show(); }
     bool exiting;
     void Exit()

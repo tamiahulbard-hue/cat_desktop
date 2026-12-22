@@ -3,6 +3,8 @@ import math, wave, struct
 build()
 import studio
 studio.build()
+import toys
+toys.build()
 import workshop
 workshop.build()
 import demo

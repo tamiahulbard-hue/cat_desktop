@@ -28,6 +28,7 @@ public sealed partial class Pet
         {
             [english ? model.Caption : $"{prefs.Name}   心情 {cat.Mood:F0}   饱腹 {cat.Food:F0}"] = () => Open(1),
             [wand ? "收起逗猫棒" : "逗猫棒"] = () => { wand = !wand; Wake(); Say(wand ? "在我附近移动鼠标，右键可以收起逗猫棒" : "下次再玩吧！"); },
+            [english?"Toys and boundaries":"玩具与禁入区"] = Playground,
             ["米粒的小屋"] = EnterRoom,
             ["创意工坊"] = () => { Open(3); Workshop(); },
             ["聊天"] = () => Open(0),
@@ -79,6 +80,7 @@ public sealed partial class Pet
     }
     void Draw()
     {
+        if(motion.NoSpace){Hide();return;}
         int k = PetEngine.Pixels(desktop.Nearest(motion.X, motion.Y), size);
         int x = (int)Math.Round(motion.X) - 24 * k, y = (int)Math.Round(motion.Y) - 44 * k;
         if (left != x || top != y || scale != k)
@@ -149,12 +151,13 @@ public sealed partial class Pet
     }
     void UpdatePet(double elapsed)
     {
+        UpdateProp(elapsed);
         if (desktop.Full || desktop.Locked || hidden)
         {
             motion.Interrupt(); toy?.Hide(); if (IsMouseCaptured) ReleaseMouseCapture();
             if (IsVisible) Hide(); return;
         }
-        if (!IsVisible && !inside) { Show(); left = int.MinValue; Topmost = false; Topmost = true; }
+        if (!IsVisible && !inside && !motion.NoSpace) { Show(); left = int.MinValue; Topmost = false; Topmost = true; }
         if (grab != null && !drag) return;
         var p = Native.Cursor;
         if (elapsed > 0 && lastPointer.X != 0) speed = new Vector(p.X - lastPointer.X, p.Y - lastPointer.Y).Length / elapsed / desktop.Nearest(p.X, p.Y).Dpi;
@@ -167,9 +170,10 @@ public sealed partial class Pet
         while (accum >= PetEngine.Dt)
         {
             var prior = motion.Pose;
-            motion = engine.Step(motion, new(drag, x, y, touch, night, focus, paused, size, auto && !inside, climb, cat, wand && !inside, speed, DateTime.Now.Hour), desktop);
+            motion = engine.Step(motion, new(drag, x, y, touch, night, focus, paused, size, auto && !inside, climb, cat, wand && !inside, speed, DateTime.Now.Hour, carrying ? null : prop, weather?.Rain>=60, prefs.KeepClear), desktop);
             if (prior == "vault" && motion.Pose == "idle") cat.Journal.Record("climb", clock.UtcNow.ToLocalTime());
             if (prior != motion.Pose && motion.Pose == "chase" && wand) RecordPlay();
+            if(motion.Sound=="toy"){RecordPlay();if(prop?.Kind==ToyKind.Treat) { Feed(); RemoveProp(); }}
             if (motion.Sound != null) { Play(motion.Sound); if (motion.Sound == touch) touch = null; }
             accum -= PetEngine.Dt;
         }
@@ -202,13 +206,13 @@ public sealed partial class Pet
             night = prefs.Sleeping(clock.UtcNow, clock.Zone);
             Pulse(now);
             UpdatePet(elapsed > 1 ? PetEngine.Dt : elapsed);
-            timer.Interval = TimeSpan.FromMilliseconds(!IsVisible && !inside ? 250 : wand || drag || motion.Moving ? 16 : 75);
+            timer.Interval = TimeSpan.FromMilliseconds(!IsVisible && !inside ? 250 : wand || drag || motion.Moving || prop is {Kind:ToyKind.Yarn} ball && Math.Abs(ball.Vx)+Math.Abs(ball.Vy)>2 ? 16 : 75);
         };
         timer.Interval = TimeSpan.FromMilliseconds(50); timer.Start();
     }
     void Finish()
     {
-        toy?.Close(); CloseData();
+        RemoveProp();toy?.Close(); CloseData();
         SystemEvents.SessionSwitch -= Session;
         SystemEvents.DisplaySettingsChanged -= Display;
         SystemEvents.PowerModeChanged -= Power;

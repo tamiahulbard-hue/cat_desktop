@@ -11,12 +11,13 @@ public struct Motion(double x, double y)
     public double JumpTime, OriginX, OriginY, GoalY, SlideSpeed;
     public nint Goal;
     public Platform? Anchor;
-    public bool Wrap, Missed, Interacting;
+    public bool NoSpace;
+    public bool Wrap, Slip, Missed, Interacting;
     public bool Left, Bounced, Walking, Sleeping, Following;
     public string? Sound;
     public bool Moving => JumpTime > 0 || SlideSpeed > 0 || Walking || Pose is "lift" or "fall" or "land" or "climb" or "vault";
 }
-public record Input(bool Drag = false, double X = 0, double Y = 0, string? Touch = null, bool Night = false, bool Focus = false, bool Pause = false, int Size = 3, bool Auto = true, bool Climb = true, Care? Needs = null, bool Wand = false, double PointerSpeed = 0, int Hour = -1);
+public record Input(bool Drag = false, double X = 0, double Y = 0, string? Touch = null, bool Night = false, bool Focus = false, bool Pause = false, int Size = 3, bool Auto = true, bool Climb = true, Care? Needs = null, bool Wand = false, double PointerSpeed = 0, int Hour = -1, Plaything? Toy=null, bool Rain=false, RectI? Zone=null);
 public static class Schedule
 {
     public static bool Asleep(TimeOnly time, TimeOnly start, TimeOnly end) => start != end && time.IsBetween(start, end);
@@ -39,6 +40,11 @@ public sealed class PetEngine(IRandomSource random)
         return best;
     }
     public Motion Step(Motion m, Input input, Desktop d, double dt = Dt)
+    {
+        var step=Advance(m,input,d,dt);
+        return input.Drag ? step : Exclusion.Avoid(step,d,input.Size,input.Zone);
+    }
+    Motion Advance(Motion m,Input input,Desktop d,double dt)
     {
         m.Sound = null;
         if(input.Drag || input.Touch!=null || input.Wand || input.Pause || input.Focus || !input.Auto || d.Locked || d.Full ||
@@ -67,7 +73,7 @@ public sealed class PetEngine(IRandomSource random)
         }
         if (input.Drag)
         {
-            m.Interacting = false; m.Wrap = false; m.JumpTime = m.SlideSpeed = 0; m.X = input.X; m.Y = input.Y; m.Anchor = null; m.Side = 0; m.Walking = m.Bounced = false; m.Hold = m.V = 0;
+            m.Interacting = m.Missed = m.Slip = false; m.Wrap = false; m.JumpTime = m.SlideSpeed = 0; m.X = input.X; m.Y = input.Y; m.Anchor = null; m.Side = 0; m.Walking = m.Bounced = false; m.Hold = m.V = 0;
             return Pose("lift");
         }
         bool fits = d.Front is { Area: var r } && r.T >= ceiling && r.T < w.B && r.Width >= 2 * b && r.B > r.T && r.L >= w.L && r.R <= w.R;
@@ -101,13 +107,15 @@ public sealed class PetEngine(IRandomSource random)
             {
                 m.X += m.Side > 0 ? p.Area.R - prev.Area.R : p.Area.L - prev.Area.L;
                 m.Y += p.Area.T - prev.Area.T;
+                if(input.Needs!=null && input.Auto && m.Side==0 && !input.Focus && !input.Pause && !input.Night && !m.Interacting &&
+                    m.Scene==null && Math.Abs(p.Area.L-prev.Area.L)>14*dpi) Pose("balance",.72);
                 m.Anchor = p;
                 bool valid = m.Side == 0 ? m.X >= p.Area.L + b && m.X <= p.Area.R - b :
                     m.Y <= p.Area.B + b && m.Y <= w.B && m.X >= lo && m.X <= hi;
                 if (!valid) m.Anchor = null;
             }
             else m.Anchor = null;
-            if (m.Anchor == null) { m.Interrupt(); m.Side = 0; m.Walking = false; m.V = m.Hold = 0; m.Bounced = false; }
+            if (m.Anchor == null) { if(input.Auto && input.Needs!=null && m.Side==0) m.Slip=m.Missed=true; m.Interrupt(); m.Side = 0; m.Walking = false; m.V = m.Hold = 0; m.Bounced = false; }
         }
         m.X = Math.Clamp(m.X, lo, hi); m.Y = Math.Clamp(m.Y, ceiling, w.B);
         if (m.SlideSpeed > 0)
@@ -132,10 +140,10 @@ public sealed class PetEngine(IRandomSource random)
                     m.Bounced = true; m.V *= -.16; m.Sound = "land"; return Pose("fall");
                 }
                 m.Anchor = hit; m.V = 0; m.Bounced = false; m.Wait = 2;
-                if (m.Missed) { m.Missed = false; if(input.Auto && !input.Focus && !input.Pause && !input.Night) return BeginScene("miss"); return Pose("stumble", .96); }
+                if (m.Missed) { m.Slip = m.Missed = false; if(input.Auto && !input.Focus && !input.Pause && !input.Night) return BeginScene("miss"); return Pose("stumble", .96); }
                 return Pose("land", .36);
             }
-            m.Y = next; return Pose("fall");
+            m.Y = next; return Pose(m.Slip && m.V>=0 && m.V<210*dpi ? "hang" : "fall");
         }
         if (input.Focus || input.Pause || !input.Auto || input.Night) m.Wrap = false;
         if (input.Touch != null && m.Side == 0)
@@ -180,6 +188,15 @@ public sealed class PetEngine(IRandomSource random)
         bool near = input.Wand || dx * dx + dy * dy < 280 * 280 * dpi * dpi;
         m.Near = near ? m.Near + dt : 0;
         m.Wait -= dt;
+        if(input.Toy is {} toy && !input.Wand && m.Cool<=0 && Math.Abs(toy.Y-m.Y)<190*dpi && toy.X>=lo-b && toy.X<=hi+b) {
+            m.Left=toy.X<m.X; m.Following=m.Wrap=m.Walking=false;
+            if(Math.Abs(toy.X-m.X)<b){
+                m.Cool=12; m.Wait=4; m.Sound="toy";
+                if(toy.Kind==ToyKind.Yarn){toy.Vx=(m.Left?-1:1)*360*dpi;toy.Vy=-250*dpi;}
+                return Pose(toy.Response,1.25);
+            }
+            m.X+=Math.Sign(toy.X-m.X)*speed*1.6;m.Stride+=speed*1.6/dpi;return Pose("walk");
+        }
         if (input.Needs != null && near && m.Cool <= 0)
         {
             if(!input.Wand && input.Needs.Temper == Temper.Timid && input.PointerSpeed>480) {
@@ -251,6 +268,8 @@ public sealed class PetEngine(IRandomSource random)
                     m.Target = dest; m.Left = dest < m.X; m.Following = false; m.Walking = true; return Pose("walk");
                 }
             }
+            if(input.Rain && random.Next(0,3)==0) return Pose("shade",1.8);
+            if(m.Anchor!=null && random.Next(0,4)==0) return Pose("peek",1);
             if (input.Needs != null && (d.Idle >= 90 || random.Next(0, 100) < 42))
             {
                 string activity = input.Needs.Pastime(random.Next(0, 100), m.Anchor != null,input.Hour);
