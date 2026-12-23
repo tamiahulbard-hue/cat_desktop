@@ -2,7 +2,7 @@
 <PropertyGroup>
 <Nullable>enable</Nullable>
 <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
-<Version>3.8.0</Version>
+<Version>3.9.0</Version>
 <ImplicitUsings>enable</ImplicitUsings>
 <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
 <Deterministic>true</Deterministic>

@@ -12,23 +12,27 @@ static class Program
     static int Main(string[] args)
     {
         bool smoke = args.Contains("--smoke");
-        string suffix = smoke ? ".test" : "";
+        Measurement? measurement;
+        try { measurement = Measurement.Parse(args); }
+        catch (ArgumentException) { return 64; }
+        string suffix = smoke ? ".test" : measurement == null ? "" : $".bench{measurement.Pets}";
         using var gate = new Mutex(true, @"Local\MiliDesk.v1" + suffix, out bool first);
         using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\MiliDesk.show" + suffix);
         if (!first) { signal.Set(); return 0; }
-        var folder = smoke ? Path.Combine(AppContext.BaseDirectory, "test-" + Guid.NewGuid().ToString("N")) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MiliDesk");
+        var folder = smoke || measurement != null ? Path.Combine(AppContext.BaseDirectory, "test-" + Guid.NewGuid().ToString("N")) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MiliDesk");
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
         try
         {
-            using var session = new Session(new(folder), signal, smoke);
+            using var session = new Session(new(folder), signal, smoke, measurement);
             Application.Run(session);
             return 0;
         }
         catch (Exception ex)
         {
-            if (smoke) File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), ex.ToString());
+            if (measurement != null) File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "measure-error.log"), ex.ToString());
+            else if (smoke) File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), ex.ToString());
             else MessageBox.Show("启动或运行失败。请先备份本机 MiliDesk 目录，检查素材和 pets.json。原文件不会自动重置。", "MiliDesk");
             return 2;
         }
@@ -49,14 +53,15 @@ internal sealed partial class Session : ApplicationContext
     readonly System.Windows.Forms.Timer timer = new() { Interval = 16 };
     readonly Stopwatch time = Stopwatch.StartNew();
     readonly bool smoke;
-    double last, accum, nextPoll, nextSave = 30;
+    double nextMeet, last, accum, nextPoll, nextSave = 30;
     bool hidden, second;
     ContextMenuStrip? menu;
     readonly Dictionary<string, SoundPlayer> sounds = [];
-    public Session(ProfileStore store, EventWaitHandle signal, bool smoke)
+    public Session(ProfileStore store, EventWaitHandle signal, bool smoke, Measurement? options)
     {
         this.store = store; this.signal = signal; this.smoke = smoke;
         Data = store.Load(); desktop = probe.Sample();
+        if (options != null) BeginMeasurement(options);
         icon = new(Path.Combine(AppContext.BaseDirectory, "assets", "mili.ico"));
         tray = new() { Icon = icon, Text = "米粒 · 左键找回", Visible = true };
         tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) Recall(); else if (e.Button == MouseButtons.Right) Menu(actors[0]); };
@@ -153,9 +158,10 @@ internal sealed partial class Session : ApplicationContext
     readonly Meeting meeting = new();
     void Meet(double now)
     {
-        if (actors.Count < 2) return;
+        if (actors.Count < 2 || (!meeting.Active && now < nextMeet)) return;
+        nextMeet = now + .5;
         int hour = DateTime.Now.Hour;
-        var group = actors.Select(a => new Participant(a.Pet, a.State, a.Held || a.Touch != null || a.Pet.Bedtime(hour))).ToArray();
+        var group = actors.Select(a => new Participant(a.Pet, a.State, a.Held || a.Touch != null || (!Benchmark && a.Pet.Bedtime(hour)))).ToArray();
         var steps = meeting.Update(group, desktop, Data.Size, now, Data.Auto && menu?.Visible != true);
         foreach (var a in actors) a.Social = steps.GetValueOrDefault(a.Pet.Id);
     }
@@ -163,18 +169,28 @@ internal sealed partial class Session : ApplicationContext
     {
         double now = time.Elapsed.TotalSeconds, dt = now - last; last = now;
         if (signal.WaitOne(0)) { Recall(); second = true; }
-        if (now >= nextPoll) { desktop = probe.Sample(); nextPoll = now + .12; }
+        var prior = desktop;
+        if (now >= nextPoll) { desktop = probe.Sample(); nextPoll = now + (timer.Interval <= 16 ? .12 : .24); }
         bool off = hidden || desktop.Locked || desktop.Full && Data.HideFull;
         if (smoke) { desktop = desktop with { Full = false }; off = hidden || desktop.Locked; }
-        if (off) { meeting.Cancel(now); foreach (var a in actors) a.Freeze(); timer.Interval = 250; return; }
-        timer.Interval = 16;
+        if (off)
+        {
+            meeting.Cancel(now);
+            foreach (var a in actors) if (a.Visible || a.Held) a.Freeze();
+            timer.Interval = 250; accum = 0;
+            if (Benchmark) SampleMeasurement(now);
+            return;
+        }
+        if (timer.Interval == 250) dt = PetEngine.Dt;
         var p = Native.Cursor;
-        double speed = Math.Sqrt(Math.Pow(p.X - desktop.MouseX, 2) + Math.Pow(p.Y - desktop.MouseY, 2)) / Math.Max(.005, dt);
+        double speed = Math.Sqrt(Math.Pow(p.X - prior.MouseX, 2) + Math.Pow(p.Y - prior.MouseY, 2)) / Math.Max(.005, dt);
         desktop = desktop with { MouseX = p.X, MouseY = p.Y, Full = false };
-        accum = Math.Min(5 * PetEngine.Dt, accum + dt);
+        accum = Math.Min(12 * PetEngine.Dt, accum + dt);
         int steps = (int)(accum / PetEngine.Dt); accum -= steps * PetEngine.Dt;
         Meet(now);
         foreach (var a in actors) a.Tick(desktop, steps, speed);
+        timer.Interval = actors.Min(a => a.Interval);
+        if (Benchmark && SampleMeasurement(now)) return;
         if (now >= nextSave) { Save(); nextSave = now + 30; }
         if (smoke && now > 2.5) Smoke();
     }

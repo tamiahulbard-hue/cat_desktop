@@ -8,13 +8,13 @@
       "milidesk.infrastructure": {
         "type": "Project",
         "dependencies": {
-          "MiliDesk.Core": "[3.8.0, )"
+          "MiliDesk.Core": "[3.9.0, )"
         }
       },
       "milidesk.windows": {
         "type": "Project",
         "dependencies": {
-          "MiliDesk.Core": "[3.8.0, )"
+          "MiliDesk.Core": "[3.9.0, )"
         }
       }
     },

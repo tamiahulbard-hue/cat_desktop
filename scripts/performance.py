@@ -1,4 +1,4 @@
-"""Summarize isolated WPF measurements without combining separate runs."""
+"""Summarize isolated Windows measurements without combining separate runs."""
 from pathlib import Path
 from statistics import mean
 from collections import Counter
@@ -17,7 +17,24 @@ def summarize(path):
             f"CPU {cpu:.3f}% · working set {mean(ws):.2f} MiB mean, {max(ws):.2f} MiB peak, {sum(x>150 for x in ws)} samples above 150 MiB.",
             " · ".join(f"{key} {int(a[key])} → {int(b[key])} (max {int(max(s[key] for s in samples))})" for key in ["handles","gdi","user"]),""])
     warm=[s for s in rows if s["seconds"]>=60]
-    block("First five minutes after warm-up",warm[:31])
+    if rows and rows[-1]["cycles"]:
+        block(f"Stress run with {int(rows[-1]['cycles'])} changes",rows)
+    elif len(warm) < 31:
+        lines.extend(["Incomplete run. Need 31 samples starting after 60 seconds.",""])
+    else:
+        block("First five minutes after warm-up",warm[:31])
+        window=warm[:31]
+        a,b=window[0],window[-1]
+        seconds=b["seconds"]-a["seconds"]
+        valid=(299.5 <= seconds <= 300.5 and 60 <= a["seconds"] < 61
+               and all(9.5 <= y["seconds"]-x["seconds"] <= 10.5 for x,y in zip(window,window[1:]))
+               and all(r["visible"]==r["pets"]==a["pets"] for r in window))
+        limit={1:80,3:130}.get(a["pets"])
+        if not valid: lines.append("Incomplete visibility or sampling interval. No verdict.")
+        elif limit:
+            cpu=(b["cpuSeconds"]-a["cpuSeconds"])*100/(seconds*a["logicalCpus"])
+            passed=mean(s["workingMiB"] for s in window)<=limit and cpu<.3
+            lines.append(f"{'PASS' if passed else 'FAIL'} for {limit} MiB mean and CPU below 0.3%.")
     if len(warm)>35:
         block("All post-warm-up samples",warm)
         block("Last five minutes",warm[-31:])

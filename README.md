@@ -20,4 +20,6 @@ Windows 11 x64 上的原创离线像素伙伴。打开程序，米粒就出现�
 
 使用 global.json 指定的 .NET 10 SDK，在仓库根依次运行 `./scripts/build.ps1`、`./scripts/test.ps1`、`./scripts/publish.ps1`。程序位于 artifacts/MiliDesk-win-x64，启动时保留其余文件。已包含内置动画，重绘时使用 Python 3.13 和 Pillow 12 运行 `python scripts/art.py`。
 
+在可写的发布目录运行 `./MiliDesk.exe --measure --pets=1 --seconds=372`。三宠改用 `--pets=3`。测试静音且可穿透，会临时保持清醒，结束后自行退出。重复隐藏、换宠与重建使用 `--pets=2 --cycles=100 --seconds=85`。将 CSV 放到 artifacts/版本/perf 后运行 `python scripts/performance.py 版本`。完整验收须另做两小时连续观察。
+
 [第四阶段开发任务书](docs/DEVELOPMENT-4.0.md) · [迭代记录](docs/PROGRESS.md) · [隐私](PRIVACY.md) · [素材](assets/LICENSE.md) · [English](README.en.md) · [Windows 构建](https://github.com/tamiahulbard-hue/cat_desktop/actions/workflows/windows.yml)

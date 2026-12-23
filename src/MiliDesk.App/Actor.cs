@@ -15,6 +15,20 @@ internal sealed class Actor : Form
     readonly Session owner;
     readonly Atlas book;
     readonly Surface surface = new();
+    const int Capacity = 24;
+    readonly Dictionary<string, Bitmap> cache = [];
+    readonly Queue<string> keys = new();
+    public int Interval => Held || Touch != null || State.Moving || Social != null || State.Interacting ? 16 : State.Sleeping ? 150 : 55;
+    Bitmap Decode(string name)
+    {
+        if (cache.TryGetValue(name, out var cached)) return cached;
+        if (keys.Count == Capacity && cache.Remove(keys.Dequeue(), out var old)) old.Dispose();
+        using var stream = book.Read(name);
+        using var source = new Bitmap(stream);
+        var frame = new Bitmap(source);
+        cache.Add(name, frame); keys.Enqueue(name);
+        return frame;
+    }
     ActionSet clip = null!;
     int frame, side;
     bool flipped, drag;
@@ -55,8 +69,7 @@ internal sealed class Actor : Form
         int angle = drag ? (int)Math.Round(gesture.Swing) : 0;
         if (lastAngle != angle || image != name || flipped != face || side != 48 * k)
         {
-            using var stream = book.Read(name);
-            using var bmp = new Bitmap(stream);
+            var bmp = Decode(name);
             surface.Draw(Handle, pos, 48 * k, bmp, face, angle, (float)(gx * k), (float)(gy * k)); lastAngle = angle;
             image = name; flipped = face; side = k * 48;
         }
@@ -85,7 +98,7 @@ internal sealed class Actor : Form
         int hour = DateTime.Now.Hour;
         for (int j = 0; j < steps; j++)
         {
-            State = engine.Step(State, new(drag, cursor.X + (24 - gx) * k, cursor.Y + (44 - gy) * k, Touch, Night: cfg.Auto && !drag && Touch == null && Pet.Bedtime(hour), Size: cfg.Size, Auto: cfg.Auto, Climb: cfg.Climb, Needs: Pet, PointerSpeed: speed, Hour: hour, Social: Social), desk);
+            State = engine.Step(State, new(drag, cursor.X + (24 - gx) * k, cursor.Y + (44 - gy) * k, Touch, Night: !owner.Benchmark && cfg.Auto && !drag && Touch == null && Pet.Bedtime(hour), Size: cfg.Size, Auto: cfg.Auto, Climb: cfg.Climb, Needs: Pet, PointerSpeed: speed, Hour: hour, Social: Social), desk);
             if (State.Sound is string sound) { if (sound == Touch) Touch = null; owner.Play(sound); }
         }
         Draw(desk);
@@ -123,5 +136,5 @@ internal sealed class Actor : Form
         grab = null; drag = false; Capture = false; owner.Save();
     }
     protected override void OnMouseCaptureChanged(EventArgs e) { if (!Capture) { grab = null; drag = false; } }
-    protected override void Dispose(bool disposing) { if (disposing) { surface.Dispose(); book.Dispose(); } base.Dispose(disposing); }
+    protected override void Dispose(bool disposing) { if (disposing) { surface.Dispose(); book.Dispose(); foreach (var bitmap in cache.Values) bitmap.Dispose(); cache.Clear(); } base.Dispose(disposing); }
 }
