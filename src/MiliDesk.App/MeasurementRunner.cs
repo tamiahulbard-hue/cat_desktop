@@ -24,7 +24,7 @@ internal sealed partial class Session
         if (now >= nextSample || now >= measurement.Seconds)
         {
             using var process = Process.GetCurrentProcess();
-            int visible = actors.Count(a => a.Visible);
+            int visible = actors.Count(a => a.Visible && MiliDesk.Windows.Native.IsWindowVisible(a.Handle) && !probe.Locked);
             File.AppendAllText(csv, FormattableString.Invariant($"{now:F4},{actors.Count},{visible},{process.TotalProcessorTime.TotalSeconds:F5},{Environment.ProcessorCount},{process.WorkingSet64 / 1048576d:F3},{process.HandleCount},{GetGuiResources(process.Handle, 0)},{GetGuiResources(process.Handle, 1)},{cycles}\n"));
             nextSample = ((int)now / 10 + 1) * 10;
         }

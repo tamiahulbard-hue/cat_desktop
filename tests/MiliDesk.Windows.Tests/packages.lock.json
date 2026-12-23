@@ -99,7 +99,7 @@
       "milidesk.windows": {
         "type": "Project",
         "dependencies": {
-          "MiliDesk.Core": "[3.9.0, )"
+          "MiliDesk.Core": "[4.0.0, )"
         }
       }
     },

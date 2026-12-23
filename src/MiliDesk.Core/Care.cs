@@ -9,6 +9,7 @@ public sealed partial class Care
     public int Kind { get; set; }
     public double Food { get; set; } = 70;
     public double Mood { get; set; } = 75;
+    [System.Text.Json.Serialization.JsonIgnore] public Feeding Feeding { get; } = new();
     public bool Hungry => Food < 25;
     public double? X { get; set; }
     public double Y { get; set; }
@@ -24,25 +25,28 @@ public sealed partial class Care
 
 public sealed class Profile
 {
-    public int Version { get; set; } = 1;
+    [System.Text.Json.Serialization.JsonRequired] public int Version { get; set; } = 1;
     public int Size { get; set; } = 3;
     public int Volume { get; set; } = 40;
     public bool Climb { get; set; } = true;
     public bool Auto { get; set; } = true;
     public bool HideFull { get; set; } = true;
     public bool Pass { get; set; }
-    public List<Care> Pets { get; set; } = [new()];
+    [System.Text.Json.Serialization.JsonRequired] public List<Care> Pets { get; set; } = [new()];
     public List<Care> Resting { get; set; } = [];
     public void Validate()
     {
         if (Version != 1 || Size is < 2 or > 5 || Volume is < 0 or > 100 || Pets == null || Resting == null || Pets.Count is < 1 or > 3) throw new InvalidDataException();
         var ids = new HashSet<Guid>();
         foreach (var c in Pets.Concat(Resting))
-            if (c == null || c.Id == Guid.Empty || !ids.Add(c.Id) || c.Kind < 0 || c.Kind >= Care.Names.Length || string.IsNullOrWhiteSpace(c.Name) || c.Name.Length > 20 || !Enum.IsDefined(c.Temper) || c.Friends == null || c.Friends.Values.Any(v => v is < 0 or > 100) || c.Habits == null || c.Energy is < 0 or > 100 || c.Mood is < 0 or > 100 || c.Food is < 0 or > 100) throw new InvalidDataException();
+            if (c == null || c.Id == Guid.Empty || !ids.Add(c.Id) || c.Kind < 0 || c.Kind >= Care.Names.Length || string.IsNullOrWhiteSpace(c.Name) || c.Name.Length > 20 || !Enum.IsDefined(c.Temper) || c.Friends == null || c.Friends.Values.Any(v => v is < 0 or > 100) || c.Habits == null || c.Habits.Drops is < 0 or > 5 ||
+                !double.IsFinite(c.Habits.Spot) || c.Habits.Spot is < 0 or > 1 ||
+                !double.IsFinite(c.X ?? 0) || !double.IsFinite(c.Y) || c.Energy is < 0 or > 100 || c.Mood is < 0 or > 100 || c.Food is < 0 or > 100) throw new InvalidDataException();
     }
     public bool Change(int index, int kind)
     {
         if (index < 0 || index > Pets.Count || index >= 3 || kind < 0 || kind >= Care.Names.Length) return false;
+        if (index < Pets.Count && Pets[index].Kind == kind) return false;
         var next = Resting.Find(c => c.Kind == kind) ?? Care.Create(kind);
         Resting.Remove(next);
         if (index == Pets.Count) Pets.Add(next);

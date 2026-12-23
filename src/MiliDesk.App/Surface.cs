@@ -44,6 +44,7 @@ internal sealed class Surface : IDisposable
         if (!UpdateLayeredWindow(handle, 0, ref at, ref size, dc, ref origin, 0, ref blend, 2))
             throw new System.ComponentModel.Win32Exception();
     }
+    internal bool CheckAlpha() => buffer != null && buffer.GetPixel(1, 1).A == 0 && buffer.GetPixel(buffer.Width / 2, buffer.Height / 2).A > 0;
     public void Dispose()
     {
         buffer?.Dispose(); buffer = null;

@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using MiliDesk.Core;
 namespace MiliDesk.Windows;
 
@@ -25,7 +25,16 @@ public sealed class Probe : IDesktopProbe
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(nint hwnd, out int pid);
     [DllImport("user32.dll")] static extern int GetWindowLongW(nint hwnd, int index);
     [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(nint hwnd, int attr, out Box b, int size);
-    public volatile bool Locked;
+    [DllImport("wtsapi32.dll")] static extern bool WTSQuerySessionInformationW(nint server, int session, int info, out nint buffer, out int length);
+    [DllImport("wtsapi32.dll")] static extern void WTSFreeMemory(nint buffer);
+    // WTSINFOEXW level 1 on x64. The aligned data union begins at byte 8.
+    public static bool SessionLocked()
+    {
+        if (!WTSQuerySessionInformationW(0, -1, 25, out var data, out int length)) return false;
+        try { return length >= 20 && Marshal.ReadInt32(data) == 1 && Marshal.ReadInt32(data, 16) == 0; }
+        finally { WTSFreeMemory(data); }
+    }
+    public volatile bool Locked = SessionLocked();
     public Desktop Sample()
     {
         var p = Native.Cursor;

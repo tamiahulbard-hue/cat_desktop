@@ -21,7 +21,7 @@ public class UpgradeTests : IDisposable
         PRAGMA user_version=9;
         CREATE TABLE preferences(id TEXT,data TEXT);
         CREATE TABLE pet_state(id TEXT,data TEXT);
-        INSERT INTO preferences VALUES('1','{"Name":"豆豆","Mute":true,"Family":{"Active":100,"Species":{"100":1,"1":1},"Others":{"1":{"Name":"一一","Pet":{"Bond":38}}}},"Note":"secret"}');
+        INSERT INTO preferences VALUES('1','{"Name":"豆豆","Mute":true,"Family":{"Active":100,"Species":{"100":1,"1":1},"Affinity":{"1-100":7},"Others":{"1":{"Name":"一一","Pet":{"Bond":38}}}},"Note":"secret"}');
         INSERT INTO pet_state VALUES('1','{"Mood":76,"Food":42,"Temper":3,"Home":{"Private":"secret"}}');
         """, 0, 0, 0)); } finally { sqlite3_close(db); }
         var source = File.ReadAllBytes(file); new FileInfo(file).IsReadOnly = true;
@@ -30,11 +30,15 @@ public class UpgradeTests : IDisposable
         Assert.Equal(Temper.Timid, c.Temper); Assert.Equal(0, data.Volume);
         Assert.True(data.Invite(1, Assert.Single(data.Resting).Id));
         Store.Save(data); Assert.Equal("一一", Store.Load().Pets[1].Name);
+        var after = Store.Load();
+        Assert.Equal(7, after.Pets[0].Friends[after.Pets[1].Id]); Assert.Equal(7, after.Pets[1].Friends[c.Id]);
         Assert.Equal(source, File.ReadAllBytes(file));
         Assert.DoesNotContain("secret", File.ReadAllText(Store.FilePath));
     }
     [Theory]
     [InlineData("{")]
+    [InlineData("{}")]
+    [InlineData("{\"Version\":1}")]
     [InlineData("{\"Version\":12}")]
     [InlineData("{\"Pets\":[]}")]
     public void RejectInvalid(string content)
@@ -43,6 +47,30 @@ public class UpgradeTests : IDisposable
         var e = Record.Exception(() => Store.Load());
         Assert.True(e is InvalidDataException or JsonException);
         Assert.Equal(content, File.ReadAllText(Store.FilePath));
+    }
+    [Fact]
+    public void FileRecoveryNeverResetsMissingPrimary()
+    {
+        Profile p = new(); p.Pets[0].Name = "雁子"; Store.Save(p);
+        p.Pets[0].Name = "秋风"; Store.Save(p);
+        File.Delete(Store.FilePath);
+        Assert.Throws<InvalidDataException>(() => Store.Load());
+        File.Copy(Store.FilePath + ".bak", Store.FilePath);
+        Assert.Equal("雁子", Store.Load().Pets[0].Name);
+    }
+    [Theory]
+    [MemberData(nameof(ProfileTests.Kinds), MemberType = typeof(ProfileTests))]
+    public void StoryAcrossRestarts(int kind)
+    {
+        Profile p = Store.Load(); p.Change(0, kind);
+        var pet = p.Pets[0]; pet.X = -305; pet.Y = 1300; pet.Stroke(); pet.Habits.Place(.6); Assert.True(pet.Feed());
+        p.Pass = true; p.Size = 4; Store.Save(p);
+        var next = Store.Load();
+        Assert.True(next.Pass); Assert.Equal(4, next.Size);
+        var reloaded = Assert.Single(next.Pets);
+        Assert.Equal(kind, reloaded.Kind); Assert.Equal(pet.Id, reloaded.Id);
+        Assert.Equal(-305d, reloaded.X); Assert.Equal(1300, reloaded.Y);
+        Assert.Equal(92, reloaded.Food); Assert.Equal(1, reloaded.Habits.Pats); Assert.Equal(.6, reloaded.Habits.Spot);
     }
     [Fact]
     public void ReadOnly()

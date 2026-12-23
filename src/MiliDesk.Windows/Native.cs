@@ -1,9 +1,12 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 namespace MiliDesk.Windows;
 
 public static partial class Native
 {
-    [DllImport("user32.dll")] static extern int GetWindowLongW(nint hwnd, int index);
+    [StructLayout(LayoutKind.Sequential)] public struct Box { public int L, T, R, B; }
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(nint h);
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(nint h, out Box b);
+    [DllImport("user32.dll")] public static extern int GetWindowLongW(nint hwnd, int index);
     [DllImport("user32.dll")] static extern int SetWindowLongW(nint hwnd, int index, int style);
     [DllImport("user32.dll")] static extern bool SetWindowPos(nint hwnd, nint after, int x, int y, int w, int h, int flags);
     [DllImport("user32.dll")] static extern bool GetCursorPos(out Point xy);

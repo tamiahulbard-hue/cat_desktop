@@ -17,4 +17,4 @@ python scripts\verify.py $root $dir $product
 if ($LASTEXITCODE){throw 'Archive or test failures'}
 $smoke=& "$PSScriptRoot\smoke.ps1" -Directory $dir
 $smoke
-Add-Content -LiteralPath (Join-Path $root 'TEST-REPORT.md') -Encoding utf8 -Value ("`n## Windows smoke`n`n"+$smoke)
+Add-Content -LiteralPath (Join-Path $root 'TEST-REPORT.md') -Encoding utf8 -Value ("`n## Windows smoke`n`n"+($smoke -join "`n`n"))

@@ -30,6 +30,8 @@ static class Legacy
     {
         public int Active { get; set; }
         public Dictionary<int, int> Species { get; set; } = [];
+        public Dictionary<string, int> Affinity { get; set; } = [];
+        public Dictionary<int, int> Bonds { get; set; } = [];
         public Dictionary<int, Resident> Others { get; set; } = [];
     }
     sealed record Resident(string Name, Care Pet);
@@ -55,7 +57,7 @@ static class Legacy
             var f = old.Family;
             Care Map(int key, string name, Care value)
             {
-                value.Id = Guid.NewGuid(); value.LegacyId = key; value.Kind = f.Species.GetValueOrDefault(key, key); value.Name = name;
+                value.Id = Guid.NewGuid(); value.Friends = []; value.LegacyId = key; value.Kind = f.Species.GetValueOrDefault(key, key); value.Name = name;
                 return value;
             }
             if (f.Others.ContainsKey(f.Active)) throw new InvalidDataException();
@@ -69,6 +71,19 @@ static class Legacy
                 Pets = [Map(f.Active, old.Name, active)]
             };
             foreach (var (key, resident) in f.Others) p.Resting.Add(Map(key, resident.Name, resident.Pet));
+            var members = p.Pets.Concat(p.Resting).ToDictionary(c => c.LegacyId!.Value);
+            void Link(int x, int y, int score)
+            {
+                if (x == y || !members.TryGetValue(x, out var a) || !members.TryGetValue(y, out var b)) return;
+                a.Friends[b.Id] = b.Friends[a.Id] = Math.Clamp(score, 0, 100);
+            }
+            foreach (var (key, value) in f.Bonds) Link(key / 10, key % 10, value);
+            foreach (var (key, value) in f.Affinity)
+            {
+                string[] pair = key.Split('-');
+                if (pair.Length == 2 && int.TryParse(pair[0], out var x) && int.TryParse(pair[1], out var y))
+                    Link(x, y, value);
+            }
             p.Validate(); return p;
         }
         finally { sqlite3_close(db); }

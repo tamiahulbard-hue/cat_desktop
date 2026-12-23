@@ -22,7 +22,7 @@ public sealed class Meeting
     {
         Dictionary<Guid, SocialStep> steps = [];
         bool Ready(Participant p) => p.Pet != null && !p.Busy && !p.State.Sleeping && !p.State.Interacting && p.State.Anchor == null &&
-            p.State.Scene == null && p.State.Side == 0 && p.State.JumpTime == 0 && p.State.SlideSpeed == 0 && p.State.V == 0 &&
+            p.State.Scene == null && p.State.Hold <= 0 && p.State.Side == 0 && p.State.JumpTime == 0 && p.State.SlideSpeed == 0 && p.State.V == 0 &&
             p.State.Y == d.Nearest(p.State.X, p.State.Y).Work.B;
         if (!allowed || d.Locked || d.Full || pets.Count < 2) { Cancel(now); return steps; }
         if (!Active)
@@ -31,16 +31,24 @@ public sealed class Meeting
             next = now + 2;
             var choices = pets.Where(p => Ready(p) && !p.State.Moving).OrderBy(p => p.State.X).ToArray();
             if (choices.Length < 2) return steps;
-            int index = rotation % (choices.Length - 1);
-            var a = choices[index]; var b = choices[index + 1];
-            var s = d.Nearest(a.State.X, a.State.Y);
-            if (s.Id != d.Nearest(b.State.X, b.State.Y).Id || a.State.Y != b.State.Y) return steps;
-            scale = PetEngine.Pixels(s, size);
-            gap = 39 * scale;
-            if (s.Work.Width < gap + 64 * scale || b.State.X - a.State.X > 780 * s.Dpi) return steps;
-            screen = s.Id;
-            middle = Math.Clamp((a.State.X + b.State.X) * .5, s.Work.L + gap * .5 + 30 * scale, s.Work.R - gap * .5 - 30 * scale);
-            First = a.Pet.Id; Second = b.Pet.Id; deadline = now + 14; rotation++;
+            for (int offset = 0; offset < choices.Length - 1; offset++)
+            {
+                int index = (rotation + offset) % (choices.Length - 1);
+                var a = choices[index]; var b = choices[index + 1];
+                var s = d.Nearest(a.State.X, a.State.Y);
+                if (s.Id != d.Nearest(b.State.X, b.State.Y).Id || a.State.Y != b.State.Y) continue;
+                scale = PetEngine.Pixels(s, size);
+                gap = 39 * scale;
+                if (s.Work.Width < gap + 64 * scale || b.State.X - a.State.X > 780 * s.Dpi) continue;
+                screen = s.Id;
+                middle = Math.Clamp((a.State.X + b.State.X) * .5, s.Work.L + gap * .5 + 30 * scale, s.Work.R - gap * .5 - 30 * scale);
+                if (pets.Any(p => p.Pet.Id != a.Pet.Id && p.Pet.Id != b.Pet.Id &&
+                         d.Nearest(p.State.X, p.State.Y).Id == screen && Math.Abs(p.State.Y - a.State.Y) < 32 * scale &&
+                         p.State.X > Math.Min(a.State.X, middle - gap * 1.4) && p.State.X < Math.Max(b.State.X, middle + gap * 1.4))) continue;
+                First = a.Pet.Id; Second = b.Pet.Id; deadline = now + 14; rotation += offset + 1;
+                break;
+            }
+            if (!Active) return steps;
         }
         var l = pets.FirstOrDefault(p => p.Pet.Id == First);
         var r = pets.FirstOrDefault(p => p.Pet.Id == Second);

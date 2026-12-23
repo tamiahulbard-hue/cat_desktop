@@ -12,7 +12,7 @@ public class Boundaries
             foreach (var file in Directory.GetFiles(dir, "*.cs"))
             {
                 string text = File.ReadAllText(file);
-                foreach (var marker in new[] { "HttpClient", "WebRequest", "System.Speech", "System.Net.", "Clipboard.", "CopyFromScreen" }) Assert.DoesNotContain(marker, text);
+                foreach (var marker in new[] { "HttpClient", "WebRequest", "System.Speech", "System.Net.", "Clipboard.", "CopyFromScreen", "GetWindowText", "HttpWebRequest", "WebClient", "GetAsyncKeyState", "WebSocket", "SpeechSynthesizer", "System.Net.Http", "Microsoft.Data.Sqlite" }) Assert.DoesNotContain(marker, text);
             }
         }
         var assets = Directory.GetFiles(Path.Combine(root, "assets"), "*", SearchOption.AllDirectories);

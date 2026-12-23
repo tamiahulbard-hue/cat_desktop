@@ -37,7 +37,6 @@ internal sealed class Actor : Form
     Point press, at;
     double gx, gy;
     readonly TouchGesture gesture = new();
-    readonly Feeding feeding = new();
     double Now => Environment.TickCount64 * .001;
     int lastX, lastAngle;
     protected override bool ShowWithoutActivation => true;
@@ -83,6 +82,7 @@ internal sealed class Actor : Form
     {
         Capture = false; grab = null; drag = false; Touch = null; Social = null; State.Interrupt();
         if (Visible) Hide();
+        image = null;
     }
     public void Tick(Desktop desk, int steps, double speed)
     {
@@ -112,28 +112,53 @@ internal sealed class Actor : Form
     public void Feed()
     {
         if (Held || State.Scene == "meal") return;
-        if (feeding.Offer(Pet, Now) is { } action) { Touch = action; owner.Save(); }
+        if (Pet.Feeding.Offer(Pet, Now) is { } action) { Touch = action; owner.Save(); }
     }
     protected override void OnMouseDown(MouseEventArgs e)
     {
         if (e.Button != MouseButtons.Left || side == 0) return;
-        press = Cursor.Position; lastX = press.X; grab = e.Location;
+        StartGesture(e, Cursor.Position);
+    }
+    void StartGesture(MouseEventArgs e, Point cursor)
+    {
+        press = cursor; lastX = press.X; grab = e.Location;
         gesture.Begin(clip.Region(frame, e.X * 96d / side, e.Y * 96d / side, flipped), Now); gx = e.X * 48d / side; gy = e.Y * 48d / side; Capture = true;
     }
     protected override void OnMouseUp(MouseEventArgs e)
     {
         if (e.Button == MouseButtons.Right) { owner.Menu(this); return; }
         if (!Held || e.Button != MouseButtons.Left) return;
-        var cursor = Cursor.Position; UpdateGesture(cursor, .016);
+        EndGesture(Cursor.Position);
+    }
+    void EndGesture(Point cursor)
+    {
+        UpdateGesture(cursor, .016);
         if (drag)
         {
             var k = PetEngine.Pixels(owner.World.Nearest(cursor.X, cursor.Y), owner.Data.Size);
-            State = engine.Step(State, new(true, cursor.X + (24 - gx) * k, cursor.Y + (44 - gy) * k), owner.World);
+            State = engine.Step(State, new(true, cursor.X + (24 - gx) * k, cursor.Y + (44 - gy) * k, Needs: Pet), owner.World);
             var w = owner.World.Nearest(cursor.X, cursor.Y).Work;
             Pet.Habits.Place((State.X - w.L) / Math.Max(1, w.Width));
         }
         Touch = gesture.Release(Pet, Now);
         grab = null; drag = false; Capture = false; owner.Save();
+    }
+    internal bool CheckAlpha() => surface.CheckAlpha();
+    internal void CheckGestures(Desktop desktop)
+    {
+        Draw(desktop);
+        var head = clip.Heads[frame];
+        int x = (int)((head[0] + head[2] * .5) * side / 96);
+        int y = (int)((head[1] + head[3] * .35) * side / 96);
+        if (flipped) x = side - 1 - x;
+        Point point = new(at.X + x, at.Y + y);
+        StartGesture(new(MouseButtons.Left, 1, x, y, 0), point);
+        EndGesture(point); Tick(desktop, 1, 0);
+        if (State.Pose != "pet" || Pet.Habits.Pats < 1) throw new Exception("head");
+        int pats = Pet.Habits.Pats;
+        StartGesture(new(MouseButtons.Left, 1, x, y, 0), point);
+        EndGesture(new(point.X - 80, point.Y - 80));
+        if (State.Pose != "lift" || Held || Touch != null || Pet.Habits.Pats != pats || Pet.Habits.Drops < 1) throw new Exception("drag");
     }
     protected override void OnMouseCaptureChanged(EventArgs e) { if (!Capture) { grab = null; drag = false; } }
     protected override void Dispose(bool disposing) { if (disposing) { surface.Dispose(); book.Dispose(); foreach (var bitmap in cache.Values) bitmap.Dispose(); cache.Clear(); } base.Dispose(disposing); }

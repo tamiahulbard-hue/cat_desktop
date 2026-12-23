@@ -15,11 +15,13 @@ static class Program
         Measurement? measurement;
         try { measurement = Measurement.Parse(args); }
         catch (ArgumentException) { return 64; }
-        string suffix = smoke ? ".test" : measurement == null ? "" : $".bench{measurement.Pets}";
+        Guid testId = Guid.Empty;
+        if (smoke && args.Length > 1 && (args.Length != 2 || !Guid.TryParseExact(args[1], "N", out testId))) return 64;
+        string suffix = smoke ? ".test" + testId.ToString("N") : measurement == null ? "" : $".bench{measurement.Pets}";
         using var gate = new Mutex(true, @"Local\MiliDesk.v1" + suffix, out bool first);
         using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\MiliDesk.show" + suffix);
         if (!first) { signal.Set(); return 0; }
-        var folder = smoke || measurement != null ? Path.Combine(AppContext.BaseDirectory, "test-" + Guid.NewGuid().ToString("N")) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MiliDesk");
+        var folder = smoke || measurement != null ? Path.Combine(AppContext.BaseDirectory, "test-" + (testId == Guid.Empty ? Guid.NewGuid() : testId).ToString("N")) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MiliDesk");
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
@@ -52,7 +54,7 @@ internal sealed partial class Session : ApplicationContext
     readonly Icon icon;
     readonly System.Windows.Forms.Timer timer = new() { Interval = 16 };
     readonly Stopwatch time = Stopwatch.StartNew();
-    readonly bool smoke;
+    readonly bool smoke, restarted;
     double nextMeet, last, accum, nextPoll, nextSave = 30;
     bool hidden, second;
     ContextMenuStrip? menu;
@@ -60,11 +62,13 @@ internal sealed partial class Session : ApplicationContext
     public Session(ProfileStore store, EventWaitHandle signal, bool smoke, Measurement? options)
     {
         this.store = store; this.signal = signal; this.smoke = smoke;
+        restarted = smoke && File.Exists(store.FilePath);
         Data = store.Load(); desktop = probe.Sample();
+        if (restarted && (!Data.Pass || Data.Pets.Count != 3)) throw new Exception("restart state");
         if (options != null) BeginMeasurement(options);
         icon = new(Path.Combine(AppContext.BaseDirectory, "assets", "mili.ico"));
         tray = new() { Icon = icon, Text = "米粒 · 左键找回", Visible = true };
-        tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) Recall(); else if (e.Button == MouseButtons.Right) Menu(actors[0]); };
+        tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) { Recall(); Save(); } else if (e.Button == MouseButtons.Right) Menu(actors[0]); };
         Rebuild();
         SystemEvents.SessionSwitch += OnSession;
         timer.Tick += (_, _) => Tick(); timer.Start();
@@ -89,10 +93,11 @@ internal sealed partial class Session : ApplicationContext
     {
         meeting.Cancel(time.Elapsed.TotalSeconds);
         hidden = Data.Pass = false;
+        nextMeet = time.Elapsed.TotalSeconds + 3;
         var s = desktop.Screens.FirstOrDefault(x => x.Primary) ?? desktop.Screens[0];
         for (int i = 0; i < actors.Count; i++)
         {
-            var a = actors[i]; Native.Pass(a.Handle, false); a.State = new(s.Work.L + s.Work.Width * (.72 - i * .23), s.Work.B);
+            var a = actors[i]; a.Freeze(); Native.Pass(a.Handle, false); a.State = new(s.Work.L + s.Work.Width * (.72 - i * .23), s.Work.B);
         }
     }
     public void Save()
@@ -130,7 +135,8 @@ internal sealed partial class Session : ApplicationContext
             for (int i = 0; i < Care.Names.Length; i++)
             {
                 int id = i;
-                group.DropDownItems.Add(Care.Names[id], null, (_, _) => { Save(); Data.Change(slot, id); Rebuild(); Save(); });
+                var entry = group.DropDownItems.Add(Care.Names[id], null, (_, _) => { Save(); if (Data.Change(slot, id)) { Rebuild(); Save(); } });
+                entry.Enabled = slot == Data.Pets.Count || Data.Pets[slot].Kind != id;
             }
             if (Data.Resting.Count > 0)
             {
@@ -168,11 +174,13 @@ internal sealed partial class Session : ApplicationContext
     void Tick()
     {
         double now = time.Elapsed.TotalSeconds, dt = now - last; last = now;
-        if (signal.WaitOne(0)) { Recall(); second = true; }
+        if (signal.WaitOne(0)) { Recall(); Save(); second = true; }
         var prior = desktop;
         if (now >= nextPoll) { desktop = probe.Sample(); nextPoll = now + (timer.Interval <= 16 ? .12 : .24); }
-        bool off = hidden || desktop.Locked || desktop.Full && Data.HideFull;
-        if (smoke) { desktop = desktop with { Full = false }; off = hidden || desktop.Locked; }
+        bool off = hidden || probe.Locked || desktop.Locked || desktop.Full && Data.HideFull;
+        // Isolated test profiles still exercise rendering on a locked session.
+        // OS hit testing is deferred and reported separately by Smoke().
+        if (smoke) { desktop = desktop with { Full = false, Locked = false }; off = hidden; }
         if (off)
         {
             meeting.Cancel(now);
@@ -194,26 +202,73 @@ internal sealed partial class Session : ApplicationContext
         if (now >= nextSave) { Save(); nextSave = now + 30; }
         if (smoke && now > 2.5) Smoke();
     }
+    bool testLocked;
     void Smoke()
     {
         timer.Stop();
+        if (!second || !tray.Visible || actors.Any(a => !a.Visible || Native.GetForegroundWindow() == a.Handle)) throw new Exception("instance/window");
+        testLocked = Probe.SessionLocked();
+        // Move the diagnostic hit targets away from other pets along the taskbar.
+        var w = (desktop.Screens.FirstOrDefault(s => s.Primary) ?? desktop.Screens[0]).Work;
+        for (int index = 0; index < actors.Count; index++)
+        {
+            var target = actors[index];
+            if (target.State.Y != w.B) throw new Exception("primary work area");
+            target.State = new(w.L + w.Width * (.24 + index * .26), w.T + w.Height * .58);
+            target.Draw(desktop);
+            var testPoint = new Native.Point() { X = target.Center.X, Y = target.Center.Y };
+            if (!target.CheckAlpha() || !Native.IsWindowVisible(target.Handle) || !Native.GetWindowRect(target.Handle, out var box) ||
+                (box.L + box.R) / 2 != testPoint.X || (box.T + box.B) / 2 != testPoint.Y || (Native.GetWindowLongW(target.Handle, -20) & 32) != 0)
+                throw new Exception("window pixels, position or input flags");
+            if (!testLocked && Native.WindowFromPoint(testPoint) != target.Handle) throw new Exception("body");
+        }
+        if (restarted)
+        {
+            if (actors.Count != 3 || Data.Pass || actors[0].Pet.Name != "星星" || actors[0].Pet.Habits.Pats < 1 ||
+                actors[0].Pet.Habits.Drops < 1 || actors[0].Pet.Food <= 60 || actors[0].Pet.X == null)
+                throw new Exception("profile after restart");
+            Recall();
+            LogSmoke("restart=true recall=true restored=true");
+            return;
+        }
         var a = actors.Single();
-        if (!second || !a.Visible || !tray.Visible || Native.GetForegroundWindow() == a.Handle) throw new Exception("instance/window");
-        bool hit = Native.WindowFromPoint(new() { X = a.Center.X, Y = a.Center.Y }) == a.Handle;
-        if (Native.WindowFromPoint(new() { X = a.Corner.X, Y = a.Corner.Y }) == a.Handle) throw new Exception("corner");
+        // The opaque point was checked above.
+        if (!testLocked && Native.WindowFromPoint(new() { X = a.Corner.X, Y = a.Corner.Y }) == a.Handle) throw new Exception("corner");
         Native.Pass(a.Handle, true);
-        if (Native.WindowFromPoint(new() { X = a.Center.X, Y = a.Center.Y }) == a.Handle) throw new Exception("pass");
+        if ((Native.GetWindowLongW(a.Handle, -20) & 32) == 0 || !testLocked && Native.WindowFromPoint(new() { X = a.Center.X, Y = a.Center.Y }) == a.Handle) throw new Exception("pass");
         Recall();
         Settings(a);
         if (store.Load().Pets[0].Name != "星星") throw new Exception("settings");
-        a.Feed(); Save();
-        if (store.Load().Pets[0].Food <= 70) throw new Exception("save");
-        Data.Change(1, 1); Data.Change(2, 6); Rebuild();
+        a.CheckGestures(desktop);
+        Recall();
+        double before = a.Pet.Food;
+        a.Feed(); a.Tick(desktop, 1, 0); Save();
+        if (store.Load().Pets[0].Food <= before || a.State.Scene != "meal") throw new Exception("save meal");
+        Guid id = a.Pet.Id;
+        for (int kind = 0; kind < Care.Names.Length; kind++)
+        {
+            if (kind == Data.Pets[0].Kind) continue;
+            Data.Change(0, kind); Rebuild(); actors[0].Tick(desktop, 1, 0);
+            if (!actors[0].Visible || actors[0].Pet.Kind != kind) throw new Exception("switch");
+        }
+        if (Data.Pets[0].Id != id && !Data.Invite(0, id)) throw new Exception("missing pet");
+        if (Data.Pets[0].LegacyId == 100)
+        {
+            var friend = Data.Resting.Single(p => p.LegacyId == 1);
+            if (friend.Name != "一一" || friend.Friends[id] != 7 || Data.Pets[0].Friends[friend.Id] != 7 || !Data.Invite(1, friend.Id)) throw new Exception("legacy");
+        }
+        else Data.Change(1, 1);
+        Data.Change(2, 6); Rebuild(); Recall();
         foreach (var b in actors) b.Tick(desktop, 1, 0);
-        if (actors.Any(b => !b.Visible)) throw new Exception("multi");
+        if (actors.Count != 3 || actors.Any(b => !b.Visible)) throw new Exception("multi");
         foreach (var b in actors) b.Freeze();
         if (actors.Any(b => b.Visible)) throw new Exception("hide");
-        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), $"ok settings=true second={second} visible=true inactive=true body={hit} corner=true pass=true feed=true save=true multi=true hide=true");
+        Data.Pass = true;
+        LogSmoke("settings=true second=true visible=true inactive=true alpha=true passFlag=true feed=true save=true multi=true hide=true head=true drag=true kinds=12");
+    }
+    void LogSmoke(string result)
+    {
+        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "smoke.log"), "ok " + result + (testLocked ? " physicalHit=deferred_locked" : " physicalHit=passed"));
         ExitThread();
     }
     protected override void ExitThreadCore() { timer.Stop(); Save(); base.ExitThreadCore(); }

@@ -170,7 +170,7 @@ public sealed class PetEngine(IRandomSource random)
             m.Interrupt();
         }
         if (m.Interacting && m.Hold > 0) return m;
-        if (m.Hold > 0 && !input.Night) return m;
+        if (m.Hold > 0 && (!input.Night || m.Pose == "dream")) return m;
         if (input.Night && m.Side == 0)
         {
             m.Walking = false;
